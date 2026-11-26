@@ -1,0 +1,67 @@
+name: Unzip and test
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "*.zip"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  unzip-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Unzip into the repository
+        id: unzip
+        run: |
+          shopt -s nullglob
+          zips=(*.zip)
+          if [ ${#zips[@]} -eq 0 ]; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "No zip file in the repository root."
+            exit 0
+          fi
+          for z in "${zips[@]}"; do
+            tmp=$(mktemp -d)
+            unzip -q -o "$z" -d "$tmp" -x "__MACOSX/*" ".github/*" "*/.github/*"
+            entries=("$tmp"/*)
+            if [ ${#entries[@]} -eq 1 ] && [ -d "${entries[0]}" ]; then
+              cp -a "${entries[0]}"/. .
+            else
+              cp -a "$tmp"/. .
+            fi
+            rm -rf "$tmp"
+            git rm -q -f -- "$z"
+          done
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+
+      - name: Commit the unpacked files
+        if: steps.unzip.outputs.changed == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Unpack uploaded zip" || echo "Nothing to commit"
+          git push
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Sandbox build is up to date
+        run: python3 tools/make_sandbox.py --check
+
+      - name: Tests against contract.py
+        run: python3 -m unittest discover -s tests -t .
+
+      - name: Tests against contract_sandbox.py
+        run: python3 -m unittest discover -s tests -t .
+        env:
+          PP_CONTRACT: ${{ github.workspace }}/contract_sandbox.py

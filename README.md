@@ -8,7 +8,7 @@ A brand escrows GEN and writes a brief: required mentions, hashtags, disclosure 
 
 | File | Purpose |
 | --- | --- |
-| `contract.py` | Production Intelligent Contract (`PostPact`) |
+| `contract.py` | The main contract (`PostPact`) |
 | `contract_sandbox.py` | Same contract with the time constants shortened for Studio (generated, never edited by hand) |
 | `index.html` | Single-file frontend: create deals, deal pages with checklists, account, test lab |
 | `demo/` | Three public reference posts used to test each outcome |
@@ -20,9 +20,12 @@ A brand escrows GEN and writes a brief: required mentions, hashtags, disclosure 
 
 | | |
 | --- | --- |
-| Contract | `ADDRESS` |
-| Explorer | https://explorer-studio.genlayer.com/address/ADDRESS |
+| Contract | `0x8Efdf19eC329d434e20db42C5f79a9716634D3DB` |
+| Explorer | https://explorer-studio.genlayer.com/address/0x8Efdf19eC329d434e20db42C5f79a9716634D3DB |
 | Network | GenLayer Studio |
+| Deployed build | `contract_sandbox.py` |
+
+`contract.py` is the main program. The live deployment above runs `contract_sandbox.py`, which is the same contract with shorter time constants (one "day" lasts 3 minutes), because the full test cycle had to fit in the time available. Only the time constants differ; all logic is identical.
 
 ## Flow
 
@@ -76,7 +79,7 @@ python3 tools/make_sandbox.py --check
 2. Open `index.html?contract=0xYourAddress`, or paste the address in the wallet menu.
 3. Open the **Lab** tab and use the reference posts in `demo/`.
 
-The sandbox build makes one "day" last 3 minutes. For production use `contract.py`.
+The sandbox build makes one "day" last 3 minutes. `contract.py` is the main program, with real days and a 2-day appeal window.
 
 After deploying, put the address in `DEFAULT_CONTRACT_ADDRESS` near the top of the script in `index.html`. `?contract=0x...` overrides it.
 

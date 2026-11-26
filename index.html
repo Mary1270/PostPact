@@ -1,0 +1,1453 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#EEF0F3" id="themeColor">
+<script>try{var t=localStorage.getItem("postpact.theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;}catch(e){}</script>
+<meta name="description" content="PostPact: escrow for sponsored posts on GenLayer. A brand pays only when the public post meets the brief.">
+<title>PostPact</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&display=swap">
+<style>
+:root{
+  --ground:#EEF0F3; --surface:#FFFFFF; --surface-2:#F5F6F8; --ink:#151B23; --ink-2:#424D5A; --ink-3:#5D6876;
+  --line:#D7DCE2; --line-2:#C3CAD3;
+  --coral:#BF4A32; --coral-hover:#A63E29; --on-coral:#FFFFFF; --coral-soft:#FBE9E4; --coral-line:#F0C3B8;
+  --ok:#1E7247; --ok-soft:#E2F2E9; --warn:#8F5E00; --warn-soft:#FBF0DA; --bad:#B42318; --bad-soft:#FBE7E5;
+  --info:#355990; --info-soft:#E5ECF7; --mute:#5D6876; --mute-soft:#ECEEF1;
+  --shadow:0 1px 2px rgba(21,27,35,.06),0 2px 6px rgba(21,27,35,.05);
+  --shadow-pop:0 12px 36px rgba(21,27,35,.18);
+  --font:"Public Sans",ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  --r-sm:6px; --r-md:10px; --r-lg:14px;
+  --nav-h:64px; --side-w:232px; --ease:cubic-bezier(.2,.7,.2,1);
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --ground:#0D1015; --surface:#151A21; --surface-2:#1B2129; --ink:#E9EDF2; --ink-2:#B6BFCA; --ink-3:#919CA9;
+    --line:#272F3A; --line-2:#36404D;
+    --coral:#FF8A73; --coral-hover:#FFA592; --on-coral:#2A0D06; --coral-soft:#33201C; --coral-line:#5A3128;
+    --ok:#63C995; --ok-soft:#14291F; --warn:#E9B652; --warn-soft:#2D2412; --bad:#F59088; --bad-soft:#341A18;
+    --info:#8DB0EA; --info-soft:#182234; --mute:#97A2AF; --mute-soft:#20262E;
+    --shadow:0 1px 2px rgba(0,0,0,.35),0 2px 8px rgba(0,0,0,.25); --shadow-pop:0 14px 40px rgba(0,0,0,.6);
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --ground:#0D1015; --surface:#151A21; --surface-2:#1B2129; --ink:#E9EDF2; --ink-2:#B6BFCA; --ink-3:#919CA9;
+  --line:#272F3A; --line-2:#36404D;
+  --coral:#FF8A73; --coral-hover:#FFA592; --on-coral:#2A0D06; --coral-soft:#33201C; --coral-line:#5A3128;
+  --ok:#63C995; --ok-soft:#14291F; --warn:#E9B652; --warn-soft:#2D2412; --bad:#F59088; --bad-soft:#341A18;
+  --info:#8DB0EA; --info-soft:#182234; --mute:#97A2AF; --mute-soft:#20262E;
+  --shadow:0 1px 2px rgba(0,0,0,.35),0 2px 8px rgba(0,0,0,.25); --shadow-pop:0 14px 40px rgba(0,0,0,.6);
+  color-scheme:dark;
+}
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;background:var(--ground);color:var(--ink);font-family:var(--font);font-size:15px;line-height:1.5;
+  padding-bottom:calc(var(--nav-h) + env(safe-area-inset-bottom));overflow-x:hidden}
+h1,h2,h3{margin:0;letter-spacing:-.015em;line-height:1.2}
+h1{font-size:clamp(26px,5.4vw,34px);font-weight:700}
+h2{font-size:19px;font-weight:700}
+h3{font-size:16px;font-weight:650}
+p{margin:0}
+a{color:var(--coral);text-underline-offset:2px}
+a:hover{color:var(--coral-hover)}
+button,input,textarea,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--coral);outline-offset:2px;border-radius:4px}
+.skip{position:absolute;left:-999px;top:8px;z-index:99;background:var(--surface);padding:8px 12px;border-radius:var(--r-sm)}
+.skip:focus{left:8px}
+.ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.muted{color:var(--ink-2)}
+.small{font-size:13.5px}
+.tiny{font-size:12.5px;color:var(--ink-3)}
+.addr{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px;word-break:break-all}
+.grow{flex:1 1 auto}
+.row{display:flex;align-items:center;gap:10px}
+.row.wrap{flex-wrap:wrap}
+.between{justify-content:space-between}
+.stack>*+*{margin-top:12px}
+.dgrid>.stack>*+*{margin-top:24px}
+.hide,[hidden]{display:none!important}
+
+/* ---------- top bar, sidebar, tab bar ---------- */
+.topbar{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:8px;height:56px;padding:0 12px;
+  background:color-mix(in srgb,var(--ground) 88%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.brand{display:inline-flex;align-items:center;gap:9px;font-weight:700;font-size:17px;letter-spacing:-.02em;color:var(--ink);text-decoration:none;min-height:40px}
+.brand:hover{color:var(--ink)}
+.mark{width:28px;height:28px;flex:none}
+.env{display:none;font-size:12px;font-weight:600;color:var(--warn);background:var(--warn-soft);border-radius:999px;padding:2px 8px;white-space:nowrap}
+.brand{flex:none}
+@media (min-width:520px){.env{display:inline-block}}
+.iconbtn{flex:none;display:inline-grid;place-items:center;width:40px;height:40px;border-radius:var(--r-md);border:1px solid var(--line);background:var(--surface);cursor:pointer;color:var(--ink-2)}
+.iconbtn:hover{border-color:var(--line-2);color:var(--ink)}
+.walletbtn{min-width:0;display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 12px;border-radius:var(--r-md);border:1px solid var(--line);background:var(--surface);cursor:pointer;font-weight:600;font-size:14px;max-width:46vw}
+.walletbtn .dot{width:8px;height:8px;border-radius:50%;background:var(--ink-3);flex:none}
+.walletbtn.on .dot{background:var(--ok)}
+.walletbtn.warn .dot{background:var(--warn)}
+.walletbtn .lbl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.banner{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 14px;background:var(--warn-soft);color:var(--ink);border-bottom:1px solid var(--line);font-size:14px}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--surface);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.tabs .side-brand,.tabs .side-foot{display:none}
+.tabs li.side-only{display:none}
+.tabs ul{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:0;padding:0;list-style:none;height:var(--nav-h)}
+.tabs a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;height:100%;text-decoration:none;color:var(--ink-3);font-size:11.5px;font-weight:600;min-width:0}
+.tabs a span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.tabs a[aria-current="page"]{color:var(--ink)}
+.tabs a[aria-current="page"] .ic{color:var(--coral)}
+main{max-width:1180px;margin:0 auto;padding:20px 14px 40px;outline:none}
+.foot{max-width:1180px;margin:0 auto;padding:8px 14px 28px;color:var(--ink-3);font-size:12.5px}
+.foot p+p{margin-top:4px}
+.footline{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.footline .lk{display:inline-flex;align-items:center;min-height:36px}
+@media (min-width:1024px){
+  body{padding-bottom:0;padding-left:var(--side-w)}
+  .topbar .brand{display:none}
+  .topbar{padding:0 24px}
+  .tabs{top:0;bottom:0;right:auto;width:var(--side-w);border-top:0;border-right:1px solid var(--line);display:flex;flex-direction:column;padding:14px 12px}
+  .tabs .side-brand{display:inline-flex;padding:4px 8px 18px}
+  .tabs li.side-only{display:block}
+  .tabs ul{display:flex;flex-direction:column;gap:4px;height:auto}
+  .tabs a{flex-direction:row;justify-content:flex-start;gap:12px;height:42px;padding:0 12px;border-radius:var(--r-md);font-size:14.5px;color:var(--ink-2);border:1px solid transparent}
+  .tabs a:hover{background:var(--surface-2);color:var(--ink)}
+  .tabs a[aria-current="page"]{border-color:var(--line-2);background:var(--surface);color:var(--ink);box-shadow:var(--shadow)}
+  .tabs .side-foot{display:block;margin-top:auto;padding:12px 8px 4px;font-size:12px;color:var(--ink-3)}
+  main{padding:28px 28px 48px}
+  .foot{padding:8px 28px 28px}
+}
+
+/* ---------- surfaces and controls ---------- */
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--shadow);padding:18px}
+.panel>h2+*{margin-top:12px}
+.inset{background:var(--surface-2);border:1px solid var(--line);border-radius:var(--r-md);padding:12px 14px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px;padding:0 16px;border-radius:var(--r-md);border:1px solid transparent;font-weight:650;font-size:14.5px;cursor:pointer;text-decoration:none;white-space:nowrap}
+.btn:disabled{opacity:.55;cursor:not-allowed}
+.btn.sm{min-height:36px;padding:0 12px;font-size:13.5px}
+.btn.block{width:100%}
+.btn-primary{background:var(--coral);color:var(--on-coral)}
+.btn-primary:hover:not(:disabled){background:var(--coral-hover);color:var(--on-coral)}
+.btn-secondary{background:var(--surface);border-color:var(--line-2);color:var(--ink)}
+.btn-secondary:hover:not(:disabled){border-color:var(--ink-3);color:var(--ink)}
+.btn-danger{background:var(--surface);border-color:color-mix(in srgb,var(--bad) 50%,var(--line));color:var(--bad)}
+.btn-danger:hover:not(:disabled){background:var(--bad-soft);color:var(--bad)}
+.actions{display:flex;gap:10px;flex-wrap:wrap}
+.actions>.btn{flex:1 1 auto}
+.field{display:block}
+.field+.field{margin-top:14px}
+.field label,.field .lab{display:block;font-weight:600;font-size:14px;margin-bottom:6px}
+.req{color:var(--coral);margin-left:3px}
+.help{font-size:12.5px;color:var(--ink-3);margin-top:5px}
+.input,.textarea{width:100%;min-height:42px;padding:9px 12px;border-radius:var(--r-md);border:1px solid var(--line-2);background:var(--surface);font-size:15px}
+.textarea{min-height:84px;resize:vertical}
+.input:focus,.textarea:focus{outline:2px solid color-mix(in srgb,var(--coral) 60%,transparent);outline-offset:0;border-color:var(--coral)}
+.input[aria-invalid="true"]{border-color:var(--bad)}
+.err{color:var(--bad);font-size:13.5px;margin-top:6px}
+.err:empty{display:none}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 13px;border-radius:999px;border:1px solid var(--line-2);background:var(--surface);cursor:pointer;font-size:14px;font-weight:550;color:var(--ink-2)}
+.chip:hover{border-color:var(--ink-3);color:var(--ink)}
+.chip[aria-pressed="true"]{border-color:var(--coral);background:var(--coral-soft);color:var(--ink)}
+.chip small{font-weight:500;color:var(--ink-3);font-size:12px}
+.tag{display:inline-flex;align-items:center;gap:5px;padding:2px 9px;border-radius:999px;background:var(--surface-2);border:1px solid var(--line);font-size:12.5px;font-weight:550;color:var(--ink-2);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.status{display:inline-flex;align-items:center;gap:6px;padding:2px 10px 2px 8px;border-radius:999px;font-size:12.5px;font-weight:650;white-space:nowrap;background:var(--mute-soft);color:var(--mute)}
+.status::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.t-ok{--tone:var(--ok)} .t-warn{--tone:var(--warn)} .t-bad{--tone:var(--bad)} .t-info{--tone:var(--info)} .t-mute{--tone:var(--mute)} .t-coral{--tone:var(--coral)}
+.status.t-ok{background:var(--ok-soft);color:var(--ok)} .status.t-warn{background:var(--warn-soft);color:var(--warn)}
+.status.t-bad{background:var(--bad-soft);color:var(--bad)} .status.t-info{background:var(--info-soft);color:var(--info)}
+.status.t-coral{background:var(--coral-soft);color:var(--coral)}
+.skel{border-radius:var(--r-lg);background:var(--surface-2);animation:sk 1.4s ease-in-out infinite;border:1px solid var(--line)}
+@keyframes sk{50%{opacity:.5}}
+.empty{padding:22px;text-align:center;color:var(--ink-2);border:1px dashed var(--line-2);border-radius:var(--r-lg);background:var(--surface)}
+.empty b{display:block;color:var(--ink);margin-bottom:4px}
+.section{margin-top:24px}
+@media (min-width:720px){.section{margin-top:32px}}
+.section-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:16px;flex-wrap:wrap}
+.section-head p{color:var(--ink-2);font-size:14px}
+.section-head .lk{font-weight:600;font-size:14px;min-height:36px;display:inline-flex;align-items:center}
+
+/* ---------- home ---------- */
+.hero{display:grid;gap:22px;grid-template-columns:minmax(0,1fr);align-items:center}
+@media (min-width:860px){.hero{grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr)}}
+@media (max-width:719px){.hero-art{display:none}.hero h1{margin-top:10px}.hero .lede{margin-top:8px;font-size:15.5px}.hero .actions{margin-top:14px}.hero{gap:0}}
+@media (max-width:899px){.home{display:flex;flex-direction:column;gap:24px}.home>*{order:4;margin-top:0!important}.home .duo{display:contents}.home .hero{order:0}.home .composer{order:1}.home .stats{order:2}.home .feed{order:3}}
+.pill{display:inline-flex;align-items:center;gap:8px;padding:4px 11px 4px 9px;border-radius:999px;border:1px solid var(--line);background:var(--surface);font-size:12.5px;font-weight:600;color:var(--ink-2)}
+.pill .d{width:8px;height:8px;border-radius:50%;background:var(--ink-3)}
+.pill.live .d{background:var(--ok)}
+.pill.off .d{background:var(--bad)}
+.hero h1{margin-top:14px;max-width:16ch}
+.hero .lede{margin-top:12px;color:var(--ink-2);font-size:16.5px;max-width:46ch}
+.hero .actions{margin-top:20px}
+.hero .actions .btn{flex:0 1 auto}
+.hero-art{width:100%;max-width:440px;justify-self:center}
+.hero-art svg{width:100%;height:auto;display:block}
+.seal{transform-box:fill-box;transform-origin:center;animation:stamp .7s .5s var(--ease) both}
+@keyframes stamp{0%{opacity:0;transform:scale(1.6) rotate(-14deg)}70%{opacity:1;transform:scale(.94) rotate(-8deg)}100%{opacity:1;transform:scale(1) rotate(-8deg)}}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:24px}
+@media (min-width:760px){.stats{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:14px;box-shadow:var(--shadow);min-width:0}
+.stat .k{font-size:12.5px;color:var(--ink-3);font-weight:600}
+.stat .v{display:block;font-size:22px;font-weight:700;letter-spacing:-.02em;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stat .s{display:block;font-size:12.5px;margin-top:2px;font-weight:550}
+.stat .v small{font-size:13px;font-weight:600;color:var(--ink-3);letter-spacing:0;margin-left:4px}
+.stat .s.t-ok{color:var(--ok)} .stat .s.t-info{color:var(--info)} .stat .s.t-warn{color:var(--warn)}
+.duo{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+@media (min-width:900px){.duo{grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr)}}
+.feed ul{list-style:none;margin:0;padding:0}
+.feed li a{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 4px;border-bottom:1px solid var(--line);text-decoration:none;color:var(--ink);min-height:52px}
+.feed li a:hover{background:var(--surface-2)}
+.ev-i{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:var(--surface-2);color:var(--ink-2)}
+.ev-i.t-ok{background:var(--ok-soft);color:var(--ok)} .ev-i.t-bad{background:var(--bad-soft);color:var(--bad)}
+.ev-i.t-warn{background:var(--warn-soft);color:var(--warn)} .ev-i.t-info{background:var(--info-soft);color:var(--info)} .ev-i.t-coral{background:var(--coral-soft);color:var(--coral)}
+.ev-t{display:block;font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ev-s{display:block;font-size:12.5px;color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ev-a{font-size:12.5px;color:var(--ink-3);white-space:nowrap}
+.balanced{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px;padding:12px;border-radius:var(--r-md);background:var(--ok-soft);color:var(--ink);font-size:13.5px}
+.balanced b{color:var(--ok);display:inline-flex;align-items:center;gap:6px}
+.balanced.off{background:var(--bad-soft)} .balanced.off b{color:var(--bad)}
+.composer .sentence{font-size:16px;line-height:1.5;color:var(--ink-2)}
+.composer .chips{margin-top:12px}
+.composer .cost{font-size:13px;color:var(--ink-2);margin-top:12px}
+.testnote{font-size:12.5px;color:var(--ink-3);margin-top:8px}
+.composer .chips .chip{font-size:14px;color:var(--ink);font-weight:650;border-style:dashed;border-color:var(--coral-line)}
+.composer .chips .chip:hover{border-color:var(--coral);background:var(--coral-soft)}
+.composer .actions{margin-top:14px}
+.roles{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+@media (min-width:760px){.roles{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.role{display:grid;grid-template-columns:48px minmax(0,1fr) 20px;gap:14px;align-items:center;padding:14px;border:1px solid var(--line);border-radius:var(--r-lg);background:var(--surface);box-shadow:var(--shadow);text-decoration:none;color:var(--ink);transition:border-color .15s var(--ease)}
+.role:hover{border-color:var(--coral);color:var(--ink)}
+.tile{width:48px;height:48px;border-radius:12px;background:var(--coral-soft);display:grid;place-items:center;color:var(--coral)}
+.tile svg{width:40px;height:40px}
+.role b{display:block;font-size:15.5px}
+.role span{display:block;font-size:13px;color:var(--ink-2);margin-top:2px}
+.role .ic{color:var(--ink-3)}
+.role:hover .ic{color:var(--coral)}
+.how{border:1px solid var(--line);border-radius:var(--r-lg);background:var(--surface);box-shadow:var(--shadow)}
+.how summary{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 18px;cursor:pointer;font-weight:700;font-size:16px;list-style:none;min-height:52px}
+.how summary::-webkit-details-marker{display:none}
+.how summary .ic{transition:transform .2s var(--ease);color:var(--ink-3)}
+.how[open] summary .ic{transform:rotate(180deg)}
+.steps{display:grid;gap:12px;grid-template-columns:minmax(0,1fr);padding:0 18px 18px;margin:0;list-style:none}
+@media (min-width:760px){.steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (min-width:1100px){.steps{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.steps li{padding:14px;border-radius:var(--r-md);background:var(--surface-2);border:1px solid var(--line)}
+.steps .n{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:8px;background:var(--coral);color:var(--on-coral);font-weight:700;font-size:14px}
+.steps b{display:block;margin-top:10px}
+.steps p{font-size:13.5px;color:var(--ink-2);margin-top:4px}
+
+/* ---------- deal cards, lists, tables ---------- */
+.cards{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+@media (min-width:700px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (min-width:1100px){.cards{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.card{position:relative;overflow:hidden;display:block;padding:18px 15px 15px;border:1px solid var(--line);border-radius:var(--r-lg);background:var(--surface);box-shadow:var(--shadow);text-decoration:none;color:var(--ink);min-width:0}
+.card::before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:var(--tone,var(--line-2))}
+.card:hover{border-color:var(--line-2);color:var(--ink)}
+.card .top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.card .top h3{margin:0;min-width:0;flex:1 1 auto}
+.card .go{font-weight:650;color:var(--ink-2)}
+.card .id{font-size:12.5px;color:var(--ink-3);font-weight:600}
+.card h3{margin-top:8px;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card .pay{font-size:20px;font-weight:700;letter-spacing:-.02em;margin-top:6px}
+.card .pay small{font-size:13px;color:var(--ink-3);font-weight:600}
+.card .meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.card .foot2{display:flex;justify-content:space-between;gap:8px;margin-top:12px;font-size:12.5px;color:var(--ink-3)}
+.toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:16px 0}
+.toolbar .input{max-width:320px}
+.dtable{width:100%;border-collapse:collapse;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);overflow:hidden;box-shadow:var(--shadow);display:none}
+.dtable th,.dtable td{text-align:left;padding:11px 14px;border-bottom:1px solid var(--line);font-size:14px;vertical-align:middle}
+.dtable th{font-size:12.5px;color:var(--ink-3);font-weight:650;background:var(--surface-2)}
+.dtable tr:last-child td{border-bottom:0}
+.dtable tbody tr{cursor:pointer}
+.dtable tbody tr:hover td{background:var(--surface-2)}
+.dtable a{color:var(--ink);font-weight:600;text-decoration:none}
+.rows{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:var(--r-lg);background:var(--surface);box-shadow:var(--shadow);overflow:hidden}
+.rows li+li{border-top:1px solid var(--line)}
+.rows a{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;padding:12px 14px;text-decoration:none;color:var(--ink);min-height:56px}
+.rows a:hover{background:var(--surface-2)}
+.rows .t{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rows .p{font-weight:700;text-align:right;white-space:nowrap}
+.rows .s{font-size:12.5px;color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (min-width:760px){.dtable{display:table}.rows.mobile{display:none}}
+
+/* ---------- deal page ---------- */
+.crumb{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:600;text-decoration:none;color:var(--ink-2);min-height:36px}
+.dhead{margin-top:6px}
+.dhead .row{margin-top:8px}
+.dgrid{display:grid;gap:24px;grid-template-columns:minmax(0,1fr);margin-top:18px}
+.dgrid .act{order:-1}
+@media (min-width:960px){.dgrid{grid-template-columns:minmax(0,1fr) 360px;align-items:start}.dgrid .act{order:0;position:sticky;top:72px}}
+.dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 16px;margin:0;font-size:14px}
+.dl dt{color:var(--ink-3)}
+.dl dd a{display:inline-flex;align-items:center;min-height:36px}
+.dl dd{margin:0;text-align:right;font-weight:600;min-width:0;overflow-wrap:anywhere}
+.check{list-style:none;margin:0;padding:0}
+.check li{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:10px;align-items:start;padding:10px 0;border-bottom:1px solid var(--line)}
+.check li:last-child{border-bottom:0}
+.check .mk{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:var(--surface-2);color:var(--ink-3)}
+.check .mk.t-ok{background:var(--ok-soft);color:var(--ok)} .check .mk.t-bad{background:var(--bad-soft);color:var(--bad)} .check .mk.t-warn{background:var(--warn-soft);color:var(--warn)}
+.check .mk .ic{width:16px;height:16px;stroke-width:2.4}
+.check .what{font-weight:600;overflow-wrap:anywhere}
+.check .why{font-size:12.5px;color:var(--ink-3);margin-top:2px}
+.check .kind{font-size:12px;color:var(--ink-3);text-transform:capitalize}
+.timeline{list-style:none;margin:0;padding:0}
+.timeline li{position:relative;padding:0 0 14px 26px}
+.timeline li::before{content:"";position:absolute;left:6px;top:6px;width:9px;height:9px;border-radius:50%;background:var(--line-2)}
+.timeline li::after{content:"";position:absolute;left:10px;top:18px;bottom:-2px;width:1px;background:var(--line)}
+.timeline li:last-child::after{display:none}
+.timeline li.on::before{background:var(--coral)}
+.timeline b{display:block;font-size:14px}
+.timeline span{font-size:12.5px;color:var(--ink-3)}
+.big{font-size:28px;font-weight:700;letter-spacing:-.02em}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.split div{padding:12px;border-radius:var(--r-md);background:var(--surface-2);border:1px solid var(--line)}
+.split b{display:block;font-size:18px}
+.split span{font-size:12.5px;color:var(--ink-3)}
+.count{font-weight:700;color:var(--coral)}
+.split+p,.split+.field,.split+.btn{margin-top:14px}
+.callout{padding:12px 14px;border-radius:var(--r-md);background:var(--surface-2);border:1px solid var(--line);font-size:13.5px;color:var(--ink-2)}
+.callout.warn{background:var(--warn-soft);border-color:transparent;color:var(--ink)}
+.toggle{display:inline-flex;border:1px solid var(--line-2);border-radius:var(--r-md);overflow:hidden;background:var(--surface)}
+.toggle button{min-height:38px;padding:0 14px;border:0;background:transparent;cursor:pointer;font-weight:600;font-size:14px;color:var(--ink-2)}
+.toggle button[aria-pressed="true"]{background:var(--coral-soft);color:var(--ink)}
+
+/* ---------- transaction tracker ---------- */
+.tx{margin-top:14px;padding:12px 14px;border:1px solid var(--line);border-radius:var(--r-md);background:var(--surface-2)}
+.tx ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.tx li{display:flex;flex-direction:column;gap:6px;font-size:11.5px;color:var(--ink-3);font-weight:600;min-width:0}
+.tx li .b{height:4px;border-radius:4px;background:var(--line-2)}
+.tx li.done .b{background:var(--ok)} .tx li.done{color:var(--ink-2)}
+.tx li.now .b{background:var(--coral);animation:pulse 1.2s ease-in-out infinite} .tx li.now{color:var(--ink)}
+.tx li.fail .b{background:var(--bad)} .tx li.fail{color:var(--bad)}
+@keyframes pulse{50%{opacity:.45}}
+.tx .msg{margin-top:10px;font-size:13.5px;color:var(--ink-2);overflow-wrap:anywhere}
+.tx.bad{background:var(--bad-soft);border-color:transparent}
+.tx.bad .msg{color:var(--ink)}
+.tx.good{background:var(--ok-soft);border-color:transparent}
+
+/* ---------- dialog and toasts ---------- */
+dialog{border:0;padding:0;background:transparent;max-width:min(520px,calc(100vw - 24px));width:100%;color:var(--ink)}
+dialog::backdrop{background:rgba(10,14,20,.5)}
+.dlg{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--shadow-pop);padding:18px;max-height:calc(100vh - 40px);overflow:auto}
+.dlg-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.dlg-head .x{width:38px;height:38px;border-radius:var(--r-md);border:1px solid var(--line);background:var(--surface);cursor:pointer;display:grid;place-items:center;color:var(--ink-2)}
+.option{display:block;width:100%;text-align:left;padding:13px 14px;border:1px solid var(--line-2);border-radius:var(--r-md);background:var(--surface);cursor:pointer;min-height:44px}
+.option+.option{margin-top:8px}
+.option:hover{border-color:var(--coral)}
+.option b{display:block}
+.option span{display:block;font-size:13px;color:var(--ink-2);margin-top:2px}
+details.tune{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}
+details.tune summary{cursor:pointer;font-weight:600;font-size:14px;min-height:36px;display:flex;align-items:center}
+.tune-body{padding-top:8px}
+@media (max-width:599px){
+  dialog{margin:auto 0 0;max-width:100vw}
+  .dlg{border-radius:var(--r-lg) var(--r-lg) 0 0;padding-bottom:calc(18px + env(safe-area-inset-bottom))}
+}
+.toasts{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--nav-h) + 12px + env(safe-area-inset-bottom));z-index:60;display:flex;flex-direction:column;gap:8px;width:min(420px,calc(100vw - 24px))}
+@media (min-width:1024px){.toasts{bottom:20px;left:auto;right:20px;transform:none}}
+.toast{padding:12px 14px;border-radius:var(--r-md);background:var(--ink);color:var(--surface);font-size:14px;font-weight:550;box-shadow:var(--shadow-pop);animation:tin .25s var(--ease)}
+.toast.bad{background:var(--bad);color:#fff}
+@keyframes tin{from{opacity:0;transform:translateY(6px)}}
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#app">Skip to content</a>
+<header class="topbar">
+  <a class="brand" href="#/" aria-label="PostPact home"><span class="markslot"></span><span>PostPact</span></a>
+  <span class="env" id="envBadge" hidden></span>
+  <span class="grow"></span>
+  <button class="iconbtn" id="themeBtn" type="button" aria-label="Switch theme"></button>
+  <button class="walletbtn" id="walletBtn" type="button" aria-haspopup="dialog"><span class="dot" aria-hidden="true"></span><span class="lbl" id="walletLbl">Connect wallet</span></button>
+</header>
+<div class="banner" id="netBanner" role="alert" hidden>
+  <span class="grow">Your wallet is on another network. Transactions will fail until it uses GenLayer Studio.</span>
+  <button class="btn btn-secondary sm" type="button" id="switchNet">Switch network</button>
+</div>
+<nav class="tabs" aria-label="Main">
+  <a class="brand side-brand" href="#/" aria-label="PostPact home"><span class="markslot"></span><span>PostPact</span></a>
+  <ul id="tabs"></ul>
+  <div class="side-foot" id="sideFoot"></div>
+</nav>
+<main id="app" tabindex="-1"></main>
+<footer class="foot">
+  <p class="footline">Contract <span class="addr" id="footAddr">not set</span> <button class="btn btn-secondary sm" id="footCopy" type="button" hidden>Copy</button> <a class="lk" id="footExp" target="_blank" rel="noopener" hidden>Explorer</a> on GenLayer Studio.</p>
+  <p>PostPact holds GEN in escrow and releases it by validator consensus over the public post. It is not legal or advertising advice.</p>
+</footer>
+<dialog id="dlg" aria-labelledby="dlgTitle"><div class="dlg" id="dlgBody"></div></dialog>
+<div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+<script type="module">
+import { createClient, createAccount } from "https://esm.sh/genlayer-js@latest";
+import { studionet } from "https://esm.sh/genlayer-js@latest/chains";
+
+const DEFAULT_CONTRACT_ADDRESS = "0x0000000000000000000000000000000000000000";
+const ZERO = "0x0000000000000000000000000000000000000000";
+const WEI = 1000000000000000000n;
+const $ = (id) => document.getElementById(id);
+const state = { cfg: null, stats: null, acct: null, bootError: null };
+
+/* ---------- DOM helpers: contract data only ever reaches the page as text ---------- */
+const SVGNS = "http://www.w3.org/2000/svg";
+const ICONS = {
+  home: ["M3 11l9-8 9 8", "M5 10v10h14V10"],
+  plus: ["M12 5v14M5 12h14"],
+  list: ["M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"],
+  user: ["M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z", "M4 21c0-4 3.6-6 8-6s8 2 8 6"],
+  flask: ["M9 3h6M10 3v6l-5.5 9.5A2 2 0 0 0 6.2 21h11.6a2 2 0 0 0 1.7-2.5L14 9V3", "M7.5 15h9"],
+  x: ["M6 6l12 12M18 6L6 18"],
+  copy: ["M9 9h11v11H9z", "M5 15H4V4h11v1"],
+  back: ["M15 6l-6 6 6 6"],
+  arrow: ["M5 12h14M13 6l6 6-6 6"],
+  chev: ["M6 9l6 6 6-6"],
+  sun: ["M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z", "M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"],
+  moon: ["M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"],
+  check: ["M5 12l5 5 9-10"],
+  help: ["M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7", "M12 17h.01"],
+  doc: ["M7 3h8l4 4v14H7z", "M14 3v5h5", "M10 13h6M10 17h6"],
+  coin: ["M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z", "M14.5 9.5c-.5-1-1.5-1.5-2.5-1.5-1.4 0-2.5.8-2.5 2s1.1 1.6 2.5 2 2.5.8 2.5 2-1.1 2-2.5 2c-1 0-2-.5-2.5-1.5M12 6.5v1.5M12 16v1.5"],
+  flag: ["M5 21V4", "M5 4h11l-2 4 2 4H5"],
+  scale: ["M12 4v16M6 20h12", "M5 8h14", "M5 8l-3 7a3 3 0 0 0 6 0zM19 8l-3 7a3 3 0 0 0 6 0z"],
+  link: ["M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1", "M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"],
+  wallet: ["M3 7h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z", "M3 7l12-3v3", "M16 14h2"],
+  search: ["M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14z", "M20 20l-4-4"],
+};
+function icon(name, size) {
+  const svg = document.createElementNS(SVGNS, "svg");
+  svg.setAttribute("viewBox", "0 0 24 24"); svg.setAttribute("class", "ic"); svg.setAttribute("aria-hidden", "true");
+  if (size) { svg.style.width = size + "px"; svg.style.height = size + "px"; }
+  for (const d of ICONS[name] || []) { const p = document.createElementNS(SVGNS, "path"); p.setAttribute("d", d); svg.appendChild(p); }
+  return svg;
+}
+function svgEl(tag, attrs, ...kids) {
+  const el = document.createElementNS(SVGNS, tag);
+  for (const [k, v] of Object.entries(attrs || {})) el.setAttribute(k, v);
+  kids.forEach((k) => el.appendChild(k));
+  return el;
+}
+function markSvg() {
+  return svgEl("svg", { viewBox: "0 0 28 28", class: "mark", "aria-hidden": "true" },
+    svgEl("rect", { width: "28", height: "28", rx: "7", fill: "var(--coral)" }),
+    svgEl("path", { d: "M7 8.5h9.5a3.5 3.5 0 0 1 0 7H11", fill: "none", stroke: "var(--on-coral)", "stroke-width": "2.2", "stroke-linecap": "round" }),
+    svgEl("path", { d: "M11 12v8", stroke: "var(--on-coral)", "stroke-width": "2.2", "stroke-linecap": "round" }),
+    svgEl("path", { d: "M15.5 20.2l2.2 2 4-4.4", fill: "none", stroke: "var(--on-coral)", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" }));
+}
+function heroArt() {
+  const ink = "var(--ink)", line = "var(--line-2)", coral = "var(--coral)";
+  const row = (y, ok, w) => [
+    svgEl("rect", { x: "44", y: String(y), width: "20", height: "20", rx: "6", fill: ok ? "var(--ok-soft)" : "var(--bad-soft)" }),
+    svgEl("path", { d: ok ? `M49 ${y + 10}l3.5 3.5 6-7` : `M50 ${y + 6}l8 8M58 ${y + 6}l-8 8`, fill: "none", stroke: ok ? "var(--ok)" : "var(--bad)", "stroke-width": "2.4", "stroke-linecap": "round", "stroke-linejoin": "round" }),
+    svgEl("rect", { x: "74", y: String(y + 4), width: String(w), height: "5", rx: "2.5", fill: line }),
+    svgEl("rect", { x: "74", y: String(y + 13), width: String(w - 40), height: "4", rx: "2", fill: "var(--line)" }),
+  ];
+  const svg = svgEl("svg", { viewBox: "0 0 360 300", role: "img", "aria-label": "A sponsored post checked against a brief, with a stamped approval seal" });
+  svg.append(
+    svgEl("rect", { x: "8", y: "8", width: "344", height: "284", rx: "18", fill: "var(--surface)", stroke: "var(--line)" }),
+    svgEl("rect", { x: "30", y: "30", width: "170", height: "130", rx: "12", fill: "var(--surface-2)", stroke: line }),
+    svgEl("circle", { cx: "52", cy: "52", r: "11", fill: coral }),
+    svgEl("rect", { x: "70", y: "44", width: "70", height: "6", rx: "3", fill: ink, opacity: ".75" }),
+    svgEl("rect", { x: "70", y: "55", width: "44", height: "5", rx: "2.5", fill: line }),
+    svgEl("rect", { x: "44", y: "78", width: "142", height: "70", rx: "8", fill: "var(--coral-soft)" }),
+    svgEl("rect", { x: "54", y: "90", width: "100", height: "6", rx: "3", fill: coral, opacity: ".7" }),
+    svgEl("rect", { x: "54", y: "102", width: "122", height: "5", rx: "2.5", fill: line }),
+    svgEl("rect", { x: "54", y: "113", width: "84", height: "5", rx: "2.5", fill: line }),
+    svgEl("rect", { x: "54", y: "128", width: "40", height: "10", rx: "5", fill: "var(--surface)", stroke: coral }),
+    svgEl("rect", { x: "100", y: "128", width: "34", height: "10", rx: "5", fill: "var(--surface)", stroke: coral }));
+  const list = svgEl("g", {});
+  list.append(...row(176, true, 120), ...row(204, true, 150), ...row(232, true, 110), ...row(260, true, 130));
+  svg.append(list);
+  const sealPos = svgEl("g", { transform: "translate(292 74)" });
+  const seal = svgEl("g", { class: "seal" });
+  seal.append(
+    svgEl("circle", { r: "46", fill: "var(--surface)", stroke: coral, "stroke-width": "3" }),
+    svgEl("circle", { r: "38", fill: "none", stroke: coral, "stroke-width": "1.5", "stroke-dasharray": "3 4" }),
+    svgEl("path", { d: "M-18 2l12 12 24-26", fill: "none", stroke: coral, "stroke-width": "7", "stroke-linecap": "round", "stroke-linejoin": "round" }));
+  sealPos.append(seal);
+  svg.append(sealPos);
+  svg.append(svgEl("path", { d: "M236 150h96M236 172h70", stroke: line, "stroke-width": "6", "stroke-linecap": "round" }),
+    svgEl("rect", { x: "236", y: "196", width: "96", height: "56", rx: "12", fill: "var(--coral-soft)", stroke: "var(--coral-line)" }),
+    svgEl("path", { d: "M252 224h64M252 236h40", stroke: coral, "stroke-width": "5", "stroke-linecap": "round" }));
+  return svg;
+}
+function roleArt(kind) {
+  const c = "var(--coral)", ink = "var(--ink)";
+  const svg = svgEl("svg", { viewBox: "0 0 40 40", "aria-hidden": "true" });
+  if (kind === "brand") {
+    svg.append(svgEl("rect", { x: "8", y: "6", width: "20", height: "27", rx: "4", fill: "var(--surface)", stroke: ink, "stroke-width": "1.8" }),
+      svgEl("path", { d: "M13 14h10M13 19h10M13 24h6", stroke: c, "stroke-width": "2", "stroke-linecap": "round" }),
+      svgEl("circle", { cx: "28", cy: "28", r: "8", fill: c }),
+      svgEl("path", { d: "M25 28l2.4 2.4 4.2-4.8", fill: "none", stroke: "var(--on-coral)", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" }));
+  } else if (kind === "creator") {
+    svg.append(svgEl("rect", { x: "11", y: "4", width: "18", height: "32", rx: "5", fill: "var(--surface)", stroke: ink, "stroke-width": "1.8" }),
+      svgEl("rect", { x: "14.5", y: "9", width: "11", height: "11", rx: "3", fill: c, opacity: ".85" }),
+      svgEl("path", { d: "M15 25h10M15 29h6", stroke: ink, "stroke-width": "1.8", "stroke-linecap": "round", opacity: ".6" }),
+      svgEl("path", { d: "M32 10l1.2 2.6 2.8.4-2 2 .5 2.8-2.5-1.3-2.5 1.3.5-2.8-2-2 2.8-.4z", fill: c }));
+  } else {
+    svg.append(svgEl("circle", { cx: "17", cy: "17", r: "10", fill: "var(--surface)", stroke: ink, "stroke-width": "1.8" }),
+      svgEl("path", { d: "M25 25l9 9", stroke: ink, "stroke-width": "2.4", "stroke-linecap": "round" }),
+      svgEl("path", { d: "M12 17h10M12 21h6M12 13h7", stroke: c, "stroke-width": "2", "stroke-linecap": "round" }));
+  }
+  return svg;
+}
+function h(tag, props, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(props || {})) {
+    if (v === undefined || v === null || v === false) continue;
+    if (k === "class") el.className = v;
+    else if (k === "text") el.textContent = v;
+    else if (k === "style") el.style.cssText = v;
+    else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+    else el.setAttribute(k, v === true ? "" : v);
+  }
+  for (const kid of kids.flat(3)) {
+    if (kid === null || kid === undefined || kid === false) continue;
+    el.appendChild(typeof kid === "string" || typeof kid === "number" ? document.createTextNode(String(kid)) : kid);
+  }
+  return el;
+}
+const clear = (el) => { while (el.firstChild) el.removeChild(el.firstChild); return el; };
+const put = (el, ...kids) => { clear(el); for (const k of kids.flat(3)) if (k !== null && k !== undefined && k !== false) el.append(k); return el; };
+const short = (a) => (a ? a.slice(0, 6) + "…" + a.slice(-4) : "-");
+const same = (a, b) => !!a && !!b && String(a).toLowerCase() === String(b).toLowerCase();
+const skel = (n) => h("div", { class: "skel", style: `height:${n}px;margin-top:14px`, "aria-hidden": "true" });
+function toast(text, bad) {
+  const t = h("div", { class: "toast" + (bad ? " bad" : ""), text });
+  $("toasts").appendChild(t);
+  setTimeout(() => t.remove(), 4500);
+}
+async function copyText(text, label) {
+  try { await navigator.clipboard.writeText(text); toast((label || "Text") + " copied"); } catch (e) { toast("Copying is not available in this browser", true); }
+}
+
+/* ---------- numbers, GEN and time ---------- */
+function genToWei(s) {
+  const t = String(s).trim();
+  if (!/^\d+$/.test(t)) return null;
+  try { return BigInt(t) * WEI; } catch (e) { return null; }
+}
+function genStr(w, dp = 4) {
+  let wei;
+  try { wei = BigInt(w); } catch (e) { return String(w); }
+  const neg = wei < 0n; if (neg) wei = -wei;
+  const frac = (wei % WEI).toString().padStart(18, "0").slice(0, dp).replace(/0+$/, "");
+  const whole = (wei / WEI).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  return (neg ? "-" : "") + whole + (frac ? "." + frac : "");
+}
+const nowSec = () => Math.floor(Date.now() / 1000);
+function timeAgo(epoch) {
+  const e = Number(epoch);
+  if (!e) return "";
+  const d = nowSec() - e;
+  if (d < 60) return "just now";
+  if (d < 3600) return Math.floor(d / 60) + "m ago";
+  if (d < 86400) return Math.floor(d / 3600) + "h ago";
+  if (d < 86400 * 30) return Math.floor(d / 86400) + "d ago";
+  return new Date(e * 1000).toLocaleDateString(undefined, { day: "numeric", month: "short" });
+}
+const fmtEpoch = (e) => { try { return new Date(Number(e) * 1000).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }); } catch (x) { return String(e); } };
+const fmtDay = (e) => { try { return new Date(Number(e) * 1000).toLocaleDateString(undefined, { day: "numeric", month: "short" }); } catch (x) { return String(e); } };
+function dur(sec) {
+  sec = Math.max(0, Math.floor(sec));
+  const d = Math.floor(sec / 86400), hh = Math.floor((sec % 86400) / 3600), mm = Math.floor((sec % 3600) / 60);
+  if (d > 0) return `${d}d ${hh}h`;
+  if (hh > 0) return `${hh}h ${mm}m`;
+  if (mm > 0) return `${mm} min`;
+  return `${Math.max(1, sec)} s`;
+}
+const pct = (bps) => (Number(bps) / 100).toFixed(Number(bps) % 100 === 0 ? 0 : 1) + "%";
+const okAddr = (v) => /^0x[0-9a-fA-F]{40}$/.test(String(v || ""));
+const dayLen = () => Number(state.cfg?.day_seconds || 86400);
+const isSandbox = () => state.cfg?.mode === "sandbox";
+
+/* ---------- status vocabulary ---------- */
+function tone(d) {
+  switch (d.status) {
+    case "OPEN": return ["t-info", "Open"];
+    case "ACCEPTED": return ["t-warn", "Accepted"];
+    case "SUBMITTED": return ["t-warn", "Post submitted"];
+    case "INCONCLUSIVE": return ["t-warn", "Needs a retry"];
+    case "CHECKED": return ["t-coral", "Checked, appeal window"];
+    case "SETTLED":
+      return d.outcome === "PASSED" ? ["t-ok", "Paid in full"] : d.outcome === "PARTIAL" ? ["t-warn", "Partly paid"]
+        : d.outcome === "FAILED" ? ["t-warn", "Not paid"] : ["t-mute", "Voided, refunded"];
+    case "CANCELLED": return ["t-mute", "Cancelled"];
+    case "EXPIRED": return ["t-mute", "Expired, refunded"];
+    case "MISSED": return ["t-warn", "Post missed"];
+    default: return ["t-mute", d.status];
+  }
+}
+const badge = (d) => { const [t, label] = tone(d); return h("span", { class: "status " + t, text: label }); };
+const STAGE = { all: "All", open: "Open", live: "In progress", done: "Settled" };
+function stageOf(d) {
+  if (d.status === "OPEN") return "open";
+  if (["ACCEPTED", "SUBMITTED", "INCONCLUSIVE", "CHECKED"].includes(d.status)) return "live";
+  return "done";
+}
+function creatorTake(d) {
+  const pay = BigInt(d.payment), bond = BigInt(d.bond);
+  if (d.outcome === "PASSED") return pay + bond;
+  if (d.outcome === "PARTIAL") return (pay * BigInt(d.payout_bps || 0)) / 10000n + bond;
+  if (d.outcome === "VOID") return bond;
+  return 0n;
+}
+const bondFor = (payGen, bps) => { const n = BigInt(payGen) * BigInt(bps); const v = (n + 9999n) / 10000n; return v < 1n ? 1n : v; };
+
+/* ---------- contract address ---------- */
+function resolveContract() {
+  try {
+    const q = new URLSearchParams(location.search).get("contract");
+    if (okAddr(q)) { try { localStorage.setItem("postpact.contract", q); } catch (e) {} return q; }
+  } catch (e) {}
+  if (DEFAULT_CONTRACT_ADDRESS !== ZERO) return DEFAULT_CONTRACT_ADDRESS;
+  try { const s = localStorage.getItem("postpact.contract"); if (okAddr(s)) return s; } catch (e) {}
+  return DEFAULT_CONTRACT_ADDRESS;
+}
+const CONTRACT_ADDRESS = resolveContract();
+const hasContract = CONTRACT_ADDRESS !== ZERO;
+$("footAddr").textContent = hasContract ? short(CONTRACT_ADDRESS) : "not set";
+if (hasContract) {
+  $("footAddr").title = CONTRACT_ADDRESS;
+  $("footCopy").hidden = false; $("footCopy").onclick = () => copyText(CONTRACT_ADDRESS, "Contract address");
+  $("footExp").hidden = false; $("footExp").href = "https://explorer-studio.genlayer.com/address/" + CONTRACT_ADDRESS;
+}
+document.querySelectorAll(".markslot").forEach((el) => el.appendChild(markSvg()));
+
+/* ---------- wallet and network ---------- */
+const readClient = createClient({ chain: studionet });
+let client = null, account = null, usingInjected = false, walletKind = "";
+const net = { ok: true };
+const RPC_URL = studionet.rpcUrls?.default?.http?.[0];
+const hexChainId = () => "0x" + Number(studionet.id).toString(16);
+async function checkChain() {
+  if (!usingInjected || !window.ethereum) { net.ok = true; drawNet(); return true; }
+  try { net.ok = String(await window.ethereum.request({ method: "eth_chainId" })).toLowerCase() === hexChainId().toLowerCase(); }
+  catch (e) { net.ok = true; }
+  drawNet();
+  return net.ok;
+}
+async function switchChain() {
+  try { await window.ethereum.request({ method: "wallet_switchEthereumChain", params: [{ chainId: hexChainId() }] }); }
+  catch (e) {
+    if (e?.code === 4001) throw e;
+    await window.ethereum.request({ method: "wallet_addEthereumChain", params: [{
+      chainId: hexChainId(), chainName: studionet.name || "GenLayer Studio",
+      nativeCurrency: studionet.nativeCurrency || { name: "GEN", symbol: "GEN", decimals: 18 },
+      rpcUrls: studionet.rpcUrls?.default?.http || [] }] });
+  }
+  return checkChain();
+}
+function drawNet() { $("netBanner").hidden = net.ok || !account; drawWallet(); }
+$("switchNet").addEventListener("click", async () => {
+  try { if (await switchChain()) toast("Switched to GenLayer Studio"); } catch (e) { toast(explain(e), true); }
+});
+if (window.ethereum?.on) {
+  window.ethereum.on("chainChanged", () => checkChain());
+  window.ethereum.on("accountsChanged", (accs) => {
+    if (!usingInjected) return;
+    if (!accs || !accs.length) return disconnect();
+    account = accs[0]; client = createClient({ chain: studionet, account });
+    toast("Wallet account changed"); route();
+  });
+}
+function drawWallet() {
+  const btn = $("walletBtn");
+  btn.classList.toggle("on", !!account && net.ok);
+  btn.classList.toggle("warn", !!account && !net.ok);
+  const narrow = window.matchMedia && window.matchMedia("(max-width: 419px)").matches;
+  $("walletLbl").textContent = account ? (narrow ? account.slice(0, 4) + "…" + account.slice(-4) : short(account)) : narrow ? "Connect" : "Connect wallet";
+  btn.setAttribute("aria-label", account ? "Wallet " + account + ", open wallet menu" : "Connect wallet");
+  const foot = $("sideFoot");
+  if (foot) foot.textContent = account ? short(account) + (walletKind === "test" ? " (test session)" : "") : "No wallet connected";
+}
+async function balanceOf(addr) {
+  if (!RPC_URL || !addr) return null;
+  try {
+    const res = await fetch(RPC_URL, { method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "eth_getBalance", params: [addr, "latest"] }) });
+    const body = await res.json();
+    return body && typeof body.result === "string" ? BigInt(body.result) : null;
+  } catch (e) { return null; }
+}
+const TEST_KEY_SLOT = "postpact.testsession";
+const readTestKey = () => { try { const v = sessionStorage.getItem(TEST_KEY_SLOT); return /^0x[0-9a-f]{64}$/.test(v || "") ? v : ""; } catch (e) { return ""; } };
+const writeTestKey = (v) => { try { if (v) sessionStorage.setItem(TEST_KEY_SLOT, v); else sessionStorage.removeItem(TEST_KEY_SLOT); } catch (e) {} };
+function randomKey() { const b = new Uint8Array(32); crypto.getRandomValues(b); return "0x" + Array.from(b, (x) => x.toString(16).padStart(2, "0")).join(""); }
+function useLocalAccount(pk, kind) {
+  const acct = createAccount(pk);
+  account = acct.address; usingInjected = false; walletKind = kind;
+  client = createClient({ chain: studionet, account: acct });
+  net.ok = true; drawNet();
+}
+function startTestSession(silent) {
+  let pk = readTestKey();
+  if (!pk) { pk = randomKey(); writeTestKey(pk); }
+  useLocalAccount(pk, "test");
+  if (!silent) { closeDialog(); toast("Test session started. Request test GEN on the Account page before sending value."); route(); }
+}
+async function connectInjected(errEl) {
+  if (!window.ethereum) { errEl.textContent = "No browser wallet was found. Open this page inside your wallet app's browser, or start a test session."; return; }
+  try {
+    const accounts = await window.ethereum.request({ method: "eth_requestAccounts" });
+    account = accounts[0]; usingInjected = true; walletKind = "injected";
+    client = createClient({ chain: studionet, account });
+    writeTestKey("");
+    if (!(await checkChain())) { try { await switchChain(); } catch (e) {} }
+    closeDialog(); toast("Wallet connected"); route();
+  } catch (e) { errEl.textContent = explain(e); }
+}
+function connectKey(input, errEl) {
+  let pk = input.value.trim();
+  if (/^[0-9a-fA-F]{64}$/.test(pk)) pk = "0x" + pk;
+  if (!/^0x[0-9a-fA-F]{64}$/.test(pk)) { input.setAttribute("aria-invalid", "true"); errEl.textContent = "A private key is 64 hexadecimal characters, optionally starting with 0x."; input.focus(); return; }
+  try { useLocalAccount(pk, "key"); writeTestKey(""); closeDialog(); toast("Account connected"); route(); }
+  catch (e) { errEl.textContent = "This key could not be used: " + explain(e); }
+}
+function disconnect() { writeTestKey(""); client = null; account = null; usingInjected = false; walletKind = ""; net.ok = true; drawNet(); closeDialog(); toast("Disconnected"); route(); }
+
+/* ---------- dialogs ---------- */
+const dlg = $("dlg");
+let dlgResolve = null, dlgReturnFocus = null;
+function openDialog(title, ...content) {
+  if (!dlg.open) dlgReturnFocus = document.activeElement;
+  put($("dlgBody"),
+    h("div", { class: "dlg-head" }, h("h2", { id: "dlgTitle", text: title }),
+      h("button", { class: "x", type: "button", "aria-label": "Close", onclick: () => closeDialog(false) }, icon("x"))),
+    ...content);
+  if (!dlg.open) dlg.showModal();
+}
+function settle(value) { if (dlgResolve) { const r = dlgResolve; dlgResolve = null; r(!!value); } }
+function closeDialog(value) { settle(value); if (dlg.open) dlg.close(); }
+dlg.addEventListener("close", () => { settle(false); if (dlgReturnFocus && document.contains(dlgReturnFocus)) dlgReturnFocus.focus(); dlgReturnFocus = null; });
+dlg.addEventListener("click", (e) => { if (e.target === dlg) closeDialog(false); });
+function confirmAction({ title, intro, rows = [], note, confirm, danger }) {
+  return new Promise((resolve) => {
+    openDialog(title,
+      intro ? h("p", { class: "muted", text: intro }) : null,
+      rows.length ? h("dl", { class: "dl", style: "margin-top:14px" }, rows.map(([k, v]) => [h("dt", { text: k }), h("dd", { text: v })])) : null,
+      note ? h("p", { class: "callout", style: "margin-top:14px", text: note }) : null,
+      h("p", { class: "testnote", text: "Studio test network, no real value." }),
+      h("div", { class: "actions", style: "margin-top:20px" },
+        h("button", { class: "btn btn-secondary", type: "button", text: "Go back", onclick: () => closeDialog(false) }),
+        h("button", { class: "btn " + (danger ? "btn-danger" : "btn-primary"), type: "button", id: "dlgConfirm", text: confirm, onclick: () => closeDialog(true) })));
+    dlgResolve = resolve;
+    setTimeout(() => $("dlgConfirm")?.focus(), 30);
+  });
+}
+function pickNumber({ title, unit, presets, current, min, max, help }) {
+  return new Promise((resolve) => {
+    const input = h("input", { class: "input", type: "number", inputmode: "numeric", min: String(min), max: String(max), value: String(current), id: "pickIn" });
+    const err = h("p", { class: "err", role: "alert" });
+    const done = (v) => { const n = Number(v); if (!Number.isInteger(n) || n < min || n > max) { input.setAttribute("aria-invalid", "true"); err.textContent = `Enter a whole number from ${min} to ${max}.`; return; } dlgResolve = null; dlg.close(); resolve(n); };
+    openDialog(title,
+      h("div", { class: "chips" }, presets.map((p) => h("button", { class: "chip", type: "button", "aria-pressed": String(p === current), text: `${p} ${unit}`, onclick: () => done(p) }))),
+      h("div", { class: "field", style: "margin-top:16px" }, h("label", { for: "pickIn", text: "Or type a number" }), input, help ? h("p", { class: "help", text: help }) : null, err),
+      h("div", { class: "actions", style: "margin-top:16px" }, h("button", { class: "btn btn-primary", type: "button", text: "Use this", onclick: () => done(input.value) })));
+    dlgResolve = () => resolve(null);
+    dlg.addEventListener("close", () => resolve(null), { once: true });
+  });
+}
+async function openWallet() {
+  const err = h("p", { class: "err", role: "alert" });
+  const pk = h("input", { class: "input", id: "pkIn", type: "password", placeholder: "0x followed by 64 characters", autocapitalize: "off", autocomplete: "off", spellcheck: "false" });
+  const addrIn = h("input", { class: "input", id: "addrIn", value: hasContract ? CONTRACT_ADDRESS : "", placeholder: "0x followed by 40 characters", autocapitalize: "off", autocomplete: "off", spellcheck: "false" });
+  const addrErr = h("p", { class: "err", role: "alert" });
+  const bal = h("span", { text: "…" });
+  const connectedBlock = account ? h("div", { class: "inset stack" },
+    h("div", { class: "row between wrap" }, h("span", { class: "small muted", text: walletKind === "test" ? "Test session" : walletKind === "key" ? "Private key account" : "Browser wallet" }),
+      h("span", { class: "small" }, "Balance ", bal, " GEN")),
+    h("p", { class: "addr", text: account }),
+    h("div", { class: "actions" },
+      h("button", { class: "btn btn-secondary sm", type: "button", onclick: () => copyText(account, "Address") }, icon("copy", 16), "Copy address"),
+      h("a", { class: "btn btn-secondary sm", href: "#/account", text: "Account and balance" }),
+      h("button", { class: "btn btn-danger sm", type: "button", text: "Disconnect", onclick: disconnect }))) : null;
+  openDialog(account ? "Wallet" : "Connect a wallet",
+    connectedBlock,
+    h("div", { style: account ? "margin-top:20px" : null },
+      h("h3", { text: account ? "Switch account" : "Choose how to sign" }),
+      h("div", { style: "margin-top:10px" },
+        h("button", { class: "option", type: "button", onclick: () => connectInjected(err) }, h("b", { text: "Browser wallet" }), h("span", { text: "MetaMask, Rabby or any injected wallet. On a phone, open this page in your wallet app's browser." })),
+        h("button", { class: "option", type: "button", onclick: () => startTestSession(false) }, h("b", { text: "Test session" }), h("span", { text: "A throwaway account that lives in this tab. The quickest way to try everything on Studio." })))),
+    h("details", { class: "tune" }, h("summary", { text: "Use a Studio private key" }),
+      h("div", { class: "tune-body" },
+        h("div", { class: "field" }, h("label", { for: "pkIn", text: "Private key" }), pk,
+          h("p", { class: "help", text: "Testnet keys only. The key stays in this tab and only signs your transactions." })),
+        h("button", { class: "btn btn-secondary block", type: "button", style: "margin-top:12px", text: "Use this key", onclick: () => connectKey(pk, err) }))),
+    err,
+    h("details", { class: "tune", open: !hasContract }, h("summary", { text: "Contract address" }),
+      h("div", { class: "tune-body" },
+        h("div", { class: "field" }, h("label", { for: "addrIn" }, "PostPact contract", h("span", { class: "req", "aria-hidden": "true", text: "*" })), addrIn,
+          h("p", { class: "help", text: "The address of a deployed PostPact contract. It is remembered in this browser; ?contract=0x... in the link overrides it." }), addrErr),
+        h("button", { class: "btn btn-secondary block", type: "button", style: "margin-top:12px", text: "Use this contract", onclick: () => {
+          const v = addrIn.value.trim();
+          if (!okAddr(v)) { addrIn.setAttribute("aria-invalid", "true"); addrErr.textContent = "Enter a 0x address with 40 hexadecimal characters."; addrIn.focus(); return; }
+          try { localStorage.setItem("postpact.contract", v); } catch (e) {}
+          location.search = "?contract=" + v;
+        } }))));
+  if (account) { const b = await balanceOf(account); bal.textContent = b === null ? "unknown" : genStr(b, 2); }
+}
+$("walletBtn").addEventListener("click", openWallet);
+function currentTheme() {
+  const set = document.documentElement.dataset.theme;
+  if (set === "light" || set === "dark") return set;
+  return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+}
+function drawTheme() {
+  const dark = currentTheme() === "dark";
+  put($("themeBtn"), icon(dark ? "sun" : "moon", 18));
+  $("themeBtn").setAttribute("aria-label", dark ? "Switch to light theme" : "Switch to dark theme");
+  $("themeColor").setAttribute("content", dark ? "#0D1015" : "#EEF0F3");
+}
+$("themeBtn").addEventListener("click", () => {
+  const next = currentTheme() === "dark" ? "light" : "dark";
+  document.documentElement.dataset.theme = next;
+  try { localStorage.setItem("postpact.theme", next); } catch (e) {}
+  drawTheme();
+});
+if (window.matchMedia) window.matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", drawTheme);
+drawTheme();
+
+/* ---------- contract calls and the transaction tracker ---------- */
+function unwrap(receipt) {
+  let v = receipt?.consensus_data?.leader_receipt?.[0]?.result?.payload?.readable;
+  if (v === undefined) return null;
+  for (let i = 0; i < 3; i++) {
+    if (typeof v !== "string") break;
+    const t = v.trim();
+    if (!(t.startsWith("{") || t.startsWith("[") || t.startsWith('"'))) break;
+    try { v = JSON.parse(v); } catch (e) { break; }
+  }
+  return v;
+}
+const read = (functionName, args = []) => readClient.readContract({ address: CONTRACT_ADDRESS, functionName, args });
+async function readJson(functionName, args = []) {
+  const raw = await read(functionName, args);
+  return typeof raw === "string" ? JSON.parse(raw) : raw;
+}
+function explain(e) {
+  const m = String(e?.shortMessage || e?.details || e?.message || e || "");
+  if (e?.code === 4001 || /user rejected|user denied|rejected the request|denied transaction/i.test(m)) return "You declined the request in your wallet. Nothing was sent.";
+  if (/insufficient funds|insufficient balance/i.test(m)) return "This account does not have enough GEN for this transaction.";
+  if (/failed to fetch|networkerror|network error|timeout|timed out|ECONN|load failed/i.test(m)) return "GenLayer Studio could not be reached. Check your connection and try again.";
+  return m.length > 320 ? m.slice(0, 320) + "…" : m || "Unknown error";
+}
+const busy = new Set();
+let sticky = null;
+function takeTx(key) { const t = sticky && sticky.key === key ? sticky.tx : null; sticky = null; return t; }
+function keepTx(key, tx) { sticky = { key, tx }; }
+function txPanel() {
+  const steps = [["sign", "Signature"], ["sent", "Submitted"], ["accepted", "Accepted"], ["final", "Finalized"]];
+  const items = steps.map(([k, t]) => h("li", { "data-k": k }, h("span", { class: "b", "aria-hidden": "true" }), h("span", { text: t })));
+  const msg = h("div", { class: "msg" });
+  const el = h("div", { class: "tx", role: "status", "aria-live": "polite", hidden: true }, h("ol", {}, items), msg);
+  return {
+    el,
+    reset() { el.hidden = true; el.classList.remove("bad", "good"); items.forEach((li) => (li.className = "")); clear(msg); },
+    at(key, text) {
+      el.hidden = false; el.classList.remove("bad");
+      let reached = false;
+      for (const li of items) {
+        if (li.dataset.k === key) { li.className = "now"; reached = true; } else li.className = reached ? "" : "done";
+      }
+      if (text !== undefined) put(msg, text);
+    },
+    accepted(text) { items.forEach((li) => (li.className = li.dataset.k === "final" ? "now" : "done")); el.classList.add("good"); if (text !== undefined) put(msg, text); },
+    final(text) { items.forEach((li) => (li.className = "done")); put(msg, text === undefined ? "Finalized. This result is now permanent." : text); },
+    fail(text, hint, action) {
+      el.hidden = false; el.classList.add("bad");
+      const cur = items.find((li) => li.className === "now") || items[0];
+      cur.className = "fail";
+      put(msg, h("b", { text }), hint ? h("div", { style: "margin-top:4px", text: hint }) : null, action ? h("div", { style: "margin-top:10px" }, action) : null);
+    },
+    note(text) { el.hidden = false; put(msg, text); },
+  };
+}
+function needClient() {
+  if (client) return true;
+  toast("Connect a wallet to continue", true);
+  openWallet();
+  return false;
+}
+function switchButton() {
+  return h("button", { class: "btn btn-secondary sm", type: "button", text: "Switch to GenLayer Studio", onclick: async (ev) => {
+    try { if (await switchChain()) { toast("Switched to GenLayer Studio"); ev.currentTarget.disabled = true; } } catch (e) { toast(explain(e), true); }
+  } });
+}
+async function write(ui, label, functionName, args, valueWei) {
+  if (!needClient()) return null;
+  const key = functionName + ":" + JSON.stringify(args, (k, v) => (typeof v === "bigint" ? v.toString() : v));
+  if (busy.has(key)) return null;
+  busy.add(key);
+  ui.reset();
+  try {
+    if (usingInjected && !(await checkChain())) {
+      ui.at("sign");
+      ui.fail("Your wallet is on another network.", "PostPact lives on GenLayer Studio. Switch networks, then try again.", switchButton());
+      return null;
+    }
+    const value = valueWei ?? 0n;
+    if (value > 0n) {
+      const bal = await balanceOf(account);
+      if (bal !== null && bal < value) {
+        ui.at("sign");
+        ui.fail(`Not enough GEN: this needs ${genStr(value)} GEN and the account holds ${genStr(bal)} GEN.`, isSandbox() ? "Use “Request 100 test GEN” on the Account page, then try again." : "Top up the account and try again.");
+        return null;
+      }
+    }
+    ui.at("sign", usingInjected ? `Confirm ${label} in your wallet.` : `Signing ${label}…`);
+    const slow = setTimeout(() => ui.note("Still waiting for the wallet. Open your wallet app and look for a pending request."), 20000);
+    let hash;
+    try { hash = await client.writeContract({ address: CONTRACT_ADDRESS, functionName, args, value }); }
+    finally { clearTimeout(slow); }
+    ui.at("sent", h("span", {}, "Transaction ", h("span", { class: "addr", text: short(hash) }), " is with the validators. Checking a post can take a minute or two."));
+    const receipt = await client.waitForTransactionReceipt({ hash, status: "ACCEPTED", interval: 3000, retries: 160 });
+    const result = unwrap(receipt);
+    const lr = receipt?.consensus_data?.leader_receipt?.[0];
+    if (lr?.execution_result === "ERROR") {
+      ui.at("accepted");
+      ui.fail("The contract refused this call.", typeof result === "string" && result ? result.slice(0, 400) : "No reason was returned.");
+      return null;
+    }
+    if (result && typeof result === "object" && result.rejected) {
+      ui.at("accepted");
+      ui.fail("Refused: " + result.rejected, `The ${genStr(result.refunded_wei)} GEN you sent was credited to your balance. Withdraw it on the Account page.`);
+      return null;
+    }
+    ui.accepted("Accepted by validators. Waiting for finalization; the result already counts.");
+    client.waitForTransactionReceipt({ hash, status: "FINALIZED", interval: 5000, retries: 160 })
+      .then(() => ui.final())
+      .catch(() => ui.note("Accepted. Finalization is taking longer than usual; the result stands unless it is appealed."));
+    return result === null ? true : result;
+  } catch (e) {
+    ui.fail(explain(e));
+    return null;
+  } finally { busy.delete(key); }
+}
+async function runButton(btn, fn) {
+  if (!btn || btn.disabled) return;
+  const label = btn.textContent;
+  btn.disabled = true; btn.setAttribute("aria-busy", "true"); btn.textContent = "Working…";
+  try { await fn(); } finally { btn.disabled = false; btn.removeAttribute("aria-busy"); btn.textContent = label; }
+}
+
+/* ---------- shared data ---------- */
+async function boot() {
+  try {
+    const [cfg, stats, acct] = await Promise.all([readJson("get_config"), readJson("get_stats"), readJson("get_accounting")]);
+    state.cfg = cfg; state.stats = stats; state.acct = acct; state.bootError = null;
+    const badge = $("envBadge");
+    if (cfg.mode === "sandbox") { badge.hidden = false; badge.textContent = `Sandbox: 1 day = ${dur(cfg.day_seconds)}`; }
+  } catch (e) { state.bootError = e; }
+}
+function gate(root) {
+  if (!hasContract) {
+    put(root, h("div", { class: "panel stack" }, h("h1", { text: "Set the contract address" }),
+      h("p", { class: "muted", text: "This page needs the address of a deployed PostPact contract. Open the wallet menu and paste it, or add ?contract=0x... to the link." }),
+      h("button", { class: "btn btn-primary", type: "button", text: "Open wallet menu", onclick: openWallet })));
+    return true;
+  }
+  if (state.bootError) {
+    put(root, h("div", { class: "panel stack", role: "alert" }, h("h1", { text: "The contract could not be read" }),
+      h("p", { class: "muted", text: explain(state.bootError) }),
+      h("p", { class: "small muted", text: "Check that the address belongs to a PostPact contract on GenLayer Studio." }),
+      h("button", { class: "btn btn-primary", type: "button", text: "Try again", onclick: async () => { state.bootError = null; await boot(); route(); } })));
+    return true;
+  }
+  return false;
+}
+const payText = (d) => genStr(d.payment, 2);
+function dealCard(d) {
+  const [t] = tone(d);
+  return h("a", { class: "card " + t, href: "#/deal/" + d.id },
+    h("div", { class: "top" }, h("h3", { text: d.title }), badge(d)),
+    h("div", { class: "pay" }, payText(d), " ", h("small", { text: "GEN" })),
+    h("div", { class: "foot2" }, h("span", { text: [`${d.items_total} checks`, `${d.min_days}d live`, d.invited ? "Invite only" : null, "By " + short(d.brand)].filter(Boolean).join(" · ") })),
+    h("div", { class: "foot2" }, h("span", { text: d.status === "OPEN" ? "Due " + fmtDay(d.deadline_epoch) : timeAgo(d.updated_epoch) }), h("span", { class: "go", text: d.status === "OPEN" ? "Accept" : "View" })));
+}
+function dealRows(items) {
+  const table = h("table", { class: "dtable" },
+    h("thead", {}, h("tr", {}, ["Deal", "Status", "Payment", "Brand", "Updated"].map((x) => h("th", { scope: "col", text: x })))),
+    h("tbody", {}, items.map((d) => h("tr", { onclick: () => { location.hash = "#/deal/" + d.id; } },
+      h("td", {}, h("a", { href: "#/deal/" + d.id, text: d.title }), null),
+      h("td", {}, badge(d)), h("td", { text: payText(d) + " GEN" }), h("td", { class: "addr", text: short(d.brand) }), h("td", { text: timeAgo(d.updated_epoch) })))));
+  const list = h("ul", { class: "rows mobile" }, items.map((d) => h("li", {}, h("a", { href: "#/deal/" + d.id },
+    h("span", { class: "t", text: d.title }), h("span", { class: "p", text: payText(d) + " GEN" }),
+    h("span", { class: "s" }, badge(d)), h("span", { class: "s", style: "text-align:right", text: timeAgo(d.updated_epoch) })))));
+  return [table, list];
+}
+
+/* =====================================================================
+   HOME
+   ===================================================================== */
+const EVENT_UI = {
+  created: ["doc", "t-info", (e) => `Deal #${e.deal_id} opened`, (e) => `${short(e.actor)} escrowed ${genStr(e.amount, 2)} GEN`],
+  accepted: ["check", "t-warn", (e) => `Deal #${e.deal_id} accepted`, (e) => `${short(e.actor)} locked a ${genStr(e.amount, 2)} GEN bond`],
+  submitted: ["link", "t-warn", (e) => `Post submitted for #${e.deal_id}`, (e) => `${short(e.actor)} shared the public link`],
+  verified: ["scale", "t-coral", (e) => `Deal #${e.deal_id} checked`, (e) => e.note || "Checklist recorded"],
+  inconclusive: ["help", "t-warn", (e) => `Deal #${e.deal_id} could not be confirmed`, (e) => "Page state: " + (e.note || "unknown")],
+  appealed: ["flag", "t-coral", (e) => `Appeal on deal #${e.deal_id}`, (e) => e.note || ""],
+  settled: ["coin", "t-ok", (e) => `Deal #${e.deal_id} settled`, (e) => `${e.note || "Settled"} · ${genStr(e.amount, 2)} GEN deal`],
+  cancelled: ["x", "t-mute", (e) => `Deal #${e.deal_id} cancelled`, (e) => `${genStr(e.amount, 2)} GEN returned to the brand`],
+  expired: ["x", "t-mute", (e) => `Deal #${e.deal_id} expired`, (e) => `${genStr(e.amount, 2)} GEN returned to the brand`],
+  missed: ["x", "t-warn", (e) => `Deal #${e.deal_id}: no post`, (e) => "Creator bond forfeited to the brand"],
+  refunded: ["wallet", "t-mute", (e) => "Payment bounced back", (e) => `${genStr(e.amount, 2)} GEN credited to ${short(e.actor)}`],
+  withdrawn: ["wallet", "t-ok", (e) => "GEN withdrawn", (e) => `${short(e.actor)} took ${genStr(e.amount, 2)} GEN`],
+};
+function feedItem(e) {
+  const [ic, t, title, sub] = EVENT_UI[e.kind] || ["doc", "", () => e.kind, () => ""];
+  const inner = [h("span", { class: "ev-i " + t }, icon(ic, 18)), h("span", { style: "min-width:0" }, h("span", { class: "ev-t", text: title(e) }), h("span", { class: "ev-s", text: sub(e) })), h("span", { class: "ev-a", text: timeAgo(e.epoch) })];
+  return h("li", {}, e.deal_id > 0 ? h("a", { href: "#/deal/" + e.deal_id }, inner) : h("a", { href: "#/account" }, inner));
+}
+function balancedBox(acct) {
+  const ok = acct.balance_covers_liabilities && acct.flows_balance;
+  return h("div", { class: "balanced" + (ok ? "" : " off") },
+    h("b", {}, icon(ok ? "check" : "x", 16), ok ? "Balanced" : "Check needed"),
+    h("span", { text: `Escrow ${genStr(acct.held_in_escrow, 2)} + owed ${genStr(acct.owed_total, 2)} = ${genStr(acct.liabilities, 2)} GEN; contract holds ${genStr(acct.contract_balance, 2)} GEN.` }));
+}
+const draft = { pay: 10, hold: 3, due: 7 };
+async function viewHome(root) {
+  if (gate(root)) return;
+  const [stats, acct, act, list] = await Promise.all([readJson("get_stats"), readJson("get_accounting"), readJson("get_activity", [0, 8]), readJson("list_deals", [0, 6])]);
+  state.stats = stats; state.acct = acct;
+  const cfg = state.cfg;
+  const settled = stats.by_outcome.PASSED + stats.by_outcome.PARTIAL + stats.by_outcome.FAILED;
+  const chip = (key, text, small) => h("button", { class: "chip", type: "button", "aria-label": `${key}: ${text}. Tap to change`, onclick: async () => {
+    const spec = key === "payment" ? { title: "Payment", unit: "GEN", presets: [5, 10, 25, 50, 100], current: draft.pay, min: cfg.min_payment_gen, max: Math.min(cfg.max_payment_gen, 100000), help: "Whole GEN only." }
+      : key === "stay" ? { title: "Minimum days the post stays up", unit: "days", presets: [1, 3, 7, 14, 30], current: draft.hold, min: cfg.min_hold_days, max: cfg.max_hold_days }
+        : { title: "Creator deadline", unit: "days", presets: [3, 7, 14, 30, 60], current: draft.due, min: cfg.min_deadline_days, max: cfg.max_deadline_days };
+    const v = await pickNumber(spec);
+    if (v === null) return;
+    if (key === "payment") draft.pay = v; else if (key === "stay") draft.hold = v; else draft.due = v;
+    route();
+  } }, text, small ? h("small", { text: small }) : null);
+  put(root, h("div", { class: "home" },
+    h("section", { class: "hero" },
+      h("div", {},
+        h("span", { class: "pill live" }, h("span", { class: "d" }), `Live on Studio${isSandbox() ? " (sandbox)" : ""} · ${stats.deals} deal${stats.deals === 1 ? "" : "s"}`),
+        h("h1", { text: "Pay for the post, not the promise." }),
+        h("p", { class: "lede", text: "Validators read the public post and release the escrow only for what it delivers." }),
+        h("div", { class: "actions" },
+          h("a", { class: "btn btn-primary", href: "#/create", text: "Create a deal" }),
+          h("a", { class: "btn btn-secondary", href: "#/deals", text: "Browse deals" }))),
+      h("div", { class: "hero-art" }, heroArt())),
+    h("div", { class: "stats" },
+      h("div", { class: "stat" }, h("span", { class: "k", text: "Deals" }), h("span", { class: "v", text: String(stats.deals) }), h("span", { class: "s t-info", text: `${stats.live} in progress` })),
+      h("div", { class: "stat" }, h("span", { class: "k", text: "Volume" }), h("span", { class: "v" }, genStr(stats.volume_wei, 2), h("small", { text: "GEN" })), h("span", { class: "s t-info", text: `${genStr(stats.held_wei, 2)} held now` })),
+      h("div", { class: "stat" }, h("span", { class: "k", text: "Pass rate" }), h("span", { class: "v", text: settled ? pct(stats.pass_rate_bps) : "-" }), h("span", { class: "s t-ok", text: `${stats.verifications} checks run` })),
+      h("div", { class: "stat" }, h("span", { class: "k", text: "Paid out" }), h("span", { class: "v" }, genStr(stats.paid_creators_wei, 2), h("small", { text: "GEN" })), h("span", { class: "s t-warn", text: `${stats.appeals} appeal${stats.appeals === 1 ? "" : "s"}` }))),
+    h("div", { class: "duo section" },
+      h("section", { class: "panel feed", "aria-labelledby": "feedT" },
+        h("div", { class: "row between" }, h("h2", { id: "feedT", text: "Live contract activity" }), h("span", { class: "tag", text: "On-chain" })),
+        act.items.length ? h("ul", { style: "margin-top:8px" }, act.items.map(feedItem)) : h("div", { class: "empty", style: "margin-top:12px" }, h("b", { text: "No activity yet" }), "The first deal will show up here."),
+        balancedBox(acct)),
+      h("section", { class: "panel composer", "aria-labelledby": "compT" },
+        h("h2", { id: "compT", text: "Start a deal" }),
+        h("p", { class: "sentence", text: "Set the terms. You can refine them on the next step." }),
+        h("div", { class: "chips" }, chip("payment", `Pay ${draft.pay} GEN`), chip("stay", `Stays up ${draft.hold} day${draft.hold === 1 ? "" : "s"}`), chip("deadline", `Deadline ${draft.due} day${draft.due === 1 ? "" : "s"}`)),
+        h("p", { class: "cost", text: `You escrow ${draft.pay} GEN. The creator locks a ${bondFor(draft.pay, cfg.bond_bps)} GEN bond (${pct(cfg.bond_bps)}, at least 1 GEN).` }),
+        h("p", { class: "testnote", text: "Studio test network, no real value." }),
+        h("div", { class: "actions" }, h("a", { class: "btn btn-primary", href: `#/create?pay=${draft.pay}&hold=${draft.hold}&due=${draft.due}`, text: "Continue" })))),
+    h("section", { class: "section" },
+      h("div", { class: "section-head" }, h("div", {}, h("h2", { text: "Pick your side" }), h("p", { text: "Three ways in, one contract." }))),
+      h("div", { class: "roles" },
+        h("a", { class: "role", href: "#/create" }, h("span", { class: "tile" }, roleArt("brand")), h("span", {}, h("b", { text: "I am a brand" }), h("span", { text: "Escrow a payment and write the brief." })), icon("arrow", 18)),
+        h("a", { class: "role", href: "#/deals?f=open" }, h("span", { class: "tile" }, roleArt("creator")), h("span", {}, h("b", { text: "I am a creator" }), h("span", { text: "Accept an open deal and post to the brief." })), icon("arrow", 18)),
+        h("a", { class: "role", href: "#/deals" }, h("span", { class: "tile" }, roleArt("look")), h("span", {}, h("b", { text: "I am exploring" }), h("span", { text: "Read every checklist and how it settled." })), icon("arrow", 18)))),
+    h("section", { class: "section" },
+      h("details", { class: "how", open: matchMedia("(min-width:720px)").matches },
+        h("summary", {}, h("span", {}, "How it works ", h("span", { class: "tiny", text: "4 steps" })), icon("chev", 18)),
+        h("ol", { class: "steps" },
+          h("li", {}, h("span", { class: "n", text: "1" }), h("b", { text: "Brand escrows" }), h("p", { text: "Payment in GEN, a brief with mentions, hashtags, disclosure wording, minimum days live, and a deadline." })),
+          h("li", {}, h("span", { class: "n", text: "2" }), h("b", { text: "Creator posts" }), h("p", { text: "Accepts with a small bond, then submits the public post link." })),
+          h("li", {}, h("span", { class: "n", text: "3" }), h("b", { text: "Validators check" }), h("p", { text: "After the minimum days, the page is fetched and each brief item is marked passed, failed or unverifiable." })),
+          h("li", {}, h("span", { class: "n", text: "4" }), h("b", { text: "Settle" }), h("p", { text: "All passed pays in full. Failures cut the payout. Either side can appeal once; finalize settles." }))))),
+    h("section", { class: "section" },
+      h("div", { class: "section-head" }, h("div", {}, h("h2", { text: "Latest deals" })), h("a", { class: "lk", href: "#/deals", text: "See all" })),
+      list.items.length ? h("div", { class: "cards" }, list.items.map(dealCard)) : h("div", { class: "empty" }, h("b", { text: "No deals yet" }), "Be the first brand to open one."))));
+}
+
+/* =====================================================================
+   DEALS LIST
+   ===================================================================== */
+const df = { stage: "all", q: "", items: [], total: 0, view: "grid" };
+async function viewDeals(root, params) {
+  if (gate(root)) return;
+  const f = params.get("f"); if (f && STAGE[f]) df.stage = f;
+  const first = await readJson("list_deals", [0, 50]);
+  df.items = first.items; df.total = first.total;
+  const out = h("div");
+  const more = h("button", { class: "btn btn-secondary", type: "button", text: "Load more", onclick: (ev) => runButton(ev.currentTarget, async () => {
+    const next = await readJson("list_deals", [df.items.length, 50]); df.items = df.items.concat(next.items); draw();
+  }) });
+  function draw() {
+    const q = df.q.trim().toLowerCase();
+    const shown = df.items.filter((d) => (df.stage === "all" || stageOf(d) === df.stage) && (!q || d.title.toLowerCase().includes(q) || String(d.id) === q.replace("#", "")));
+    put(out,
+      shown.length ? (df.view === "grid" ? h("div", { class: "cards" }, shown.map(dealCard)) : dealRows(shown))
+        : h("div", { class: "empty" }, h("b", { text: df.items.length ? "No deals match" : "No deals yet" }), df.items.length ? "Try another filter." : "Create the first deal."),
+      df.items.length < df.total ? h("div", { style: "margin-top:14px;text-align:center" }, more) : null);
+  }
+  put(root,
+    h("h1", { text: "Deals" }), h("p", { class: "muted", style: "margin-top:6px", text: `${df.total} on this contract. Every checklist is public.` }),
+    h("div", { class: "toolbar" },
+      h("div", { class: "chips", role: "group", "aria-label": "Filter" }, Object.entries(STAGE).map(([k, label]) => h("button", { class: "chip", type: "button", "aria-pressed": String(df.stage === k), text: label, onclick: (ev) => { df.stage = k; ev.currentTarget.parentNode.querySelectorAll(".chip").forEach((c) => c.setAttribute("aria-pressed", "false")); ev.currentTarget.setAttribute("aria-pressed", "true"); draw(); } }))),
+      h("input", { class: "input", type: "search", placeholder: "Search by title", "aria-label": "Search deals", value: df.q, oninput: (ev) => { df.q = ev.target.value; draw(); } }),
+      h("div", { class: "toggle", role: "group", "aria-label": "Layout" }, ["grid", "table"].map((v) => h("button", { type: "button", "aria-pressed": String(df.view === v), text: v === "grid" ? "Cards" : "Table", onclick: (ev) => { df.view = v; ev.currentTarget.parentNode.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", "false")); ev.currentTarget.setAttribute("aria-pressed", "true"); draw(); } }))))
+    , out);
+  draw();
+}
+
+/* =====================================================================
+   CREATE
+   ===================================================================== */
+async function viewCreate(root, params) {
+  if (gate(root)) return;
+  const cfg = state.cfg;
+  const clampN = (v, lo, hi, d) => { const n = Number(v); return Number.isInteger(n) && n >= lo && n <= hi ? n : d; };
+  const f = { pay: clampN(params.get("pay"), cfg.min_payment_gen, cfg.max_payment_gen, draft.pay), hold: clampN(params.get("hold"), cfg.min_hold_days, cfg.max_hold_days, draft.hold), due: clampN(params.get("due"), cfg.min_deadline_days, cfg.max_deadline_days, draft.due) };
+  const tx = txPanel();
+  const title = h("input", { class: "input", id: "fTitle", maxlength: String(cfg.max_title_length), placeholder: "Spring launch post" });
+  const pay = h("input", { class: "input", id: "fPay", type: "number", inputmode: "numeric", min: String(cfg.min_payment_gen), max: String(cfg.max_payment_gen), value: String(f.pay) });
+  const creator = h("input", { class: "input", id: "fCreator", placeholder: "Leave empty so any creator can accept", autocapitalize: "off", autocomplete: "off", spellcheck: "false" });
+  const mentions = h("input", { class: "input", id: "fMentions", placeholder: "@yourbrand, Your Brand Name", autocapitalize: "off" });
+  const hashtags = h("input", { class: "input", id: "fTags", placeholder: "#yourbrand, #launch", autocapitalize: "off" });
+  const disclosure = h("input", { class: "input", id: "fDisc", maxlength: String(cfg.max_disclosure_length), value: "#ad" });
+  const errs = {};
+  const err = (k) => (errs[k] = h("p", { class: "err", role: "alert" }));
+  const sum = h("div", { class: "inset" });
+  const holdBox = h("div", { class: "chips", role: "group", "aria-label": "Days the post stays up" });
+  const dueBox = h("div", { class: "chips", role: "group", "aria-label": "Deadline" });
+  const dueNote = h("p", { class: "help" });
+  function chips(box, key, presets, unit, lo, hi) {
+    const custom = !presets.includes(f[key]);
+    put(box, presets.map((p) => h("button", { class: "chip", type: "button", "aria-pressed": String(f[key] === p), text: `${p} ${unit}`, onclick: () => { f[key] = p; paint(); } })),
+      h("button", { class: "chip", type: "button", "aria-pressed": String(custom), text: custom ? `${f[key]} ${unit}` : "Other", onclick: async () => { const v = await pickNumber({ title: key === "hold" ? "Days the post stays up" : "Deadline", unit, presets, current: f[key], min: lo, max: hi }); if (v !== null) { f[key] = v; paint(); } } }));
+  }
+  function paint() {
+    chips(holdBox, "hold", [1, 3, 7, 14, 30], "days", cfg.min_hold_days, cfg.max_hold_days);
+    chips(dueBox, "due", [3, 7, 14, 30], "days", cfg.min_deadline_days, cfg.max_deadline_days);
+    const due = nowSec() + f.due * dayLen();
+    dueNote.textContent = `The creator must accept and submit before ${fmtEpoch(due)}.`;
+    const payN = Number(pay.value);
+    const ok = Number.isInteger(payN) && payN >= cfg.min_payment_gen && payN <= cfg.max_payment_gen;
+    const bond = ok ? bondFor(payN, cfg.bond_bps) : null;
+    put(sum, h("dl", { class: "dl" },
+      h("dt", { text: "You escrow" }), h("dd", { text: ok ? `${payN} GEN` : "-" }),
+      h("dt", { text: "Creator bond" }), h("dd", { text: bond === null ? "-" : `${bond} GEN` }),
+      h("dt", { text: "Appeal bond" }), h("dd", { text: ok ? `${bondFor(payN, cfg.appeal_bond_bps)} GEN` : "-" }),
+      h("dt", { text: "Stays up" }), h("dd", { text: `${f.hold} day${f.hold === 1 ? "" : "s"}` })));
+  }
+  pay.addEventListener("input", paint);
+  const submit = h("button", { class: "btn btn-primary block", type: "button", text: "Review and escrow", onclick: (ev) => runButton(ev.currentTarget, async () => {
+    Object.values(errs).forEach((e) => (e.textContent = ""));
+    [title, pay, creator, mentions, hashtags, disclosure].forEach((i) => i.removeAttribute("aria-invalid"));
+    let bad = null;
+    const fail = (input, key, text) => { input.setAttribute("aria-invalid", "true"); errs[key].textContent = text; bad = bad || input; };
+    const t = title.value.trim();
+    if (!t) fail(title, "title", "Give the deal a short title.");
+    const payN = Number(pay.value);
+    if (!Number.isInteger(payN) || payN < cfg.min_payment_gen || payN > cfg.max_payment_gen) fail(pay, "pay", `Enter a whole number of GEN from ${cfg.min_payment_gen} to ${cfg.max_payment_gen}.`);
+    const cr = creator.value.trim();
+    if (cr && !okAddr(cr)) fail(creator, "creator", "Use a 0x address with 40 hexadecimal characters, or leave it empty.");
+    if (cr && same(cr, account)) fail(creator, "creator", "You cannot invite your own address.");
+    const ms = mentions.value.split(/[,;\n]/).map((x) => x.trim()).filter(Boolean);
+    if (ms.length > cfg.max_mentions) fail(mentions, "mentions", `At most ${cfg.max_mentions} mentions.`);
+    if (ms.some((x) => x.length > 40)) fail(mentions, "mentions", "Each mention is at most 40 characters.");
+    const ts = hashtags.value.split(/[,;\n]/).map((x) => x.trim()).filter(Boolean);
+    if (ts.length > cfg.max_hashtags) fail(hashtags, "tags", `At most ${cfg.max_hashtags} hashtags.`);
+    if (ts.some((x) => !/^#?[\p{L}\p{N}_]{1,40}$/u.test(x))) fail(hashtags, "tags", "Hashtags use letters, digits and underscores only.");
+    const dsc = disclosure.value.trim();
+    if (dsc.length < 2) fail(disclosure, "disc", "Add the disclosure wording, for example #ad.");
+    if (bad) { bad.focus(); return; }
+    if (!needClient()) return;
+    const value = BigInt(payN) * WEI;
+    const ok = await confirmAction({ title: "Escrow this payment?", intro: "The payment is locked in the contract until the post is checked or the deal expires.",
+      rows: [["Escrow", `${payN} GEN`], ["Mentions", ms.join(", ") || "none"], ["Hashtags", ts.join(", ") || "none"], ["Disclosure", dsc], ["Stays up", `${f.hold} days`], ["Deadline", fmtEpoch(nowSec() + f.due * dayLen())], ["Creator", cr ? short(cr) : "Anyone"]],
+      note: "If nobody accepts before the deadline, you can finalize the deal and get the payment back.", confirm: `Escrow ${payN} GEN` });
+    if (!ok) return;
+    const res = await write(tx, "the deal", "create_deal", [t, cr, ms.join(", "), ts.join(", "), dsc, f.hold, f.due], value);
+    if (res && res.deal_id) { toast(`Deal #${res.deal_id} is open`); keepTx("deal:" + res.deal_id, tx); location.hash = "#/deal/" + res.deal_id; }
+  }) });
+  put(root,
+    h("h1", { text: "Create a deal" }), h("p", { class: "muted", style: "margin-top:6px", text: "Write the brief once. Validators check exactly these items." }),
+    h("div", { class: "dgrid" },
+      h("div", { class: "stack" },
+        h("section", { class: "panel" }, h("h2", { text: "The deal" }),
+          h("div", { class: "field" }, h("label", { for: "fTitle" }, "Title", h("span", { class: "req", "aria-hidden": "true", text: "*" })), title, err("title")),
+          h("div", { class: "field" }, h("label", { for: "fPay" }, "Payment in GEN", h("span", { class: "req", "aria-hidden": "true", text: "*" })), pay, h("p", { class: "help", text: "Whole GEN only." }), err("pay")),
+          h("div", { class: "field" }, h("label", { for: "fCreator", text: "Invite one creator (optional)" }), creator, err("creator"))),
+        h("section", { class: "panel" }, h("h2", { text: "The brief" }),
+          h("div", { class: "field" }, h("label", { for: "fMentions", text: "Required mentions" }), mentions, h("p", { class: "help", text: "Separate with commas. A handle or a plain brand name." }), err("mentions")),
+          h("div", { class: "field" }, h("label", { for: "fTags", text: "Required hashtags" }), hashtags, err("tags")),
+          h("div", { class: "field" }, h("label", { for: "fDisc" }, "Disclosure wording", h("span", { class: "req", "aria-hidden": "true", text: "*" })), disclosure, h("p", { class: "help", text: "A missing disclosure fails the whole post." }), err("disc")),
+          h("div", { class: "field" }, h("span", { class: "lab", text: "Post stays up for at least" }), holdBox),
+          h("div", { class: "field" }, h("span", { class: "lab", text: "Creator deadline" }), dueBox, dueNote))),
+      h("div", { class: "act stack" },
+        h("section", { class: "panel" }, h("h2", { text: "Summary" }), sum, submit, tx.el))));
+  paint();
+}
+
+/* =====================================================================
+   DEAL PAGE
+   ===================================================================== */
+const KIND_LABEL = { mention: "Mention", hashtag: "Hashtag", disclosure: "Disclosure", live: "Stays public" };
+function briefItems(b) {
+  const out = [];
+  b.mentions.forEach((t, i) => out.push({ id: "m" + (i + 1), kind: "mention", text: t }));
+  b.hashtags.forEach((t, i) => out.push({ id: "h" + (i + 1), kind: "hashtag", text: t }));
+  out.push({ id: "d1", kind: "disclosure", text: b.disclosure });
+  out.push({ id: "l1", kind: "live", text: `Visible ${b.min_days} day${b.min_days === 1 ? "" : "s"} after submission` });
+  return out;
+}
+function checklist(items) {
+  const map = { passed: ["t-ok", "check", "Passed"], failed: ["t-bad", "x", "Failed"], unverifiable: ["t-warn", "help", "Unverifiable"] };
+  return h("ul", { class: "check" }, items.map((it) => {
+    const [t, ic, label] = map[it.result] || ["", "help", it.result];
+    return h("li", {}, h("span", { class: "mk " + t }, icon(ic)),
+      h("span", { style: "min-width:0" }, h("span", { class: "what", text: it.text }), h("div", { class: "why", text: it.note || "" })),
+      h("span", { style: "text-align:right" }, h("span", { class: "status " + t, text: label }), h("div", { class: "kind", text: KIND_LABEL[it.kind] || it.kind })));
+  }));
+}
+async function viewDeal(root, id) {
+  if (gate(root)) return;
+  let d;
+  try { d = await readJson("get_deal", [Number(id)]); }
+  catch (e) { put(root, h("div", { class: "panel stack" }, h("h1", { text: "Deal not found" }), h("p", { class: "muted", text: `There is no deal #${id} on this contract.` }), h("a", { class: "btn btn-secondary", href: "#/deals", text: "Back to deals" }))); return; }
+  const cfg = state.cfg, me = account, now = nowSec();
+  const isBrand = same(me, d.brand), isCreator = same(me, d.creator);
+  const last = d.checks[d.checks.length - 1];
+  const tx = takeTx("deal:" + d.id) || txPanel();
+  const refresh = () => { keepTx("deal:" + d.id, tx); route(); };
+  const act = h("section", { class: "panel act-panel", "aria-labelledby": "actT" }, h("h2", { id: "actT", text: "Next step" }));
+  const add = (...k) => act.append(...k.flat());
+  const finalizeBtn = (text, note) => h("button", { class: "btn btn-primary block", type: "button", style: "margin-top:12px", text, onclick: (ev) => runButton(ev.currentTarget, async () => {
+    const take = d.outcome ? creatorTake(d) : null;
+    const rows = [["Deal", "#" + d.id]];
+    if (d.status === "CHECKED") rows.push(["Outcome", d.outcome], ["To creator", genStr(take, 2) + " GEN"], ["To brand", genStr(BigInt(d.payment) + BigInt(d.bond) - take, 2) + " GEN"]);
+    if (d.status === "OPEN") rows.push(["Refund to brand", genStr(d.payment, 2) + " GEN"]);
+    if (d.status === "ACCEPTED") rows.push(["Creator bond", "forfeited to the brand"]);
+    if (!(await confirmAction({ title: "Settle this deal?", intro: note, rows, note: "Settlement credits each side's balance. They withdraw it from the Account page.", confirm: "Finalize" }))) return;
+    if (await write(tx, "the settlement", "finalize", [d.id])) { toast("Deal settled"); refresh(); }
+  }) });
+  const connectHint = () => add(h("p", { class: "muted", text: "Connect a wallet to act on this deal." }), h("button", { class: "btn btn-secondary block", type: "button", style: "margin-top:12px", text: "Connect wallet", onclick: openWallet }));
+  const verifyBtn = (label) => h("button", { class: "btn btn-primary block", type: "button", style: "margin-top:12px", text: label, onclick: (ev) => runButton(ev.currentTarget, async () => {
+    if (!needClient()) return;
+    const res = await write(tx, "the verification", "verify", [d.id]);
+    if (res) { toast(res.outcome === "INCONCLUSIVE" ? "The page could not be confirmed yet" : `Checked: ${res.outcome.toLowerCase()}`); refresh(); }
+  }) });
+  if (d.status === "OPEN") {
+    const bond = BigInt(d.bond), late = now >= d.deadline_epoch;
+    if (isBrand) {
+      add(h("p", { class: "muted", text: late ? "Nobody accepted in time. Settle to get your payment back." : "Waiting for a creator. You can cancel while nobody has accepted." }));
+      if (late) add(finalizeBtn("Refund the payment", "The deadline passed with no creator."));
+      else add(h("button", { class: "btn btn-danger block", type: "button", style: "margin-top:12px", text: "Cancel and refund", onclick: (ev) => runButton(ev.currentTarget, async () => {
+        if (!(await confirmAction({ title: "Cancel this deal?", rows: [["Refund", genStr(d.payment, 2) + " GEN"]], confirm: "Cancel deal", danger: true }))) return;
+        if (await write(tx, "the cancellation", "cancel_deal", [d.id])) { toast("Deal cancelled"); refresh(); }
+      }) }));
+    } else if (late) { add(h("p", { class: "muted", text: "The deadline passed. Anyone can settle this deal so the brand is refunded." })); add(finalizeBtn("Settle and refund", "The deadline passed with no creator.")); }
+    else if (d.invited && !same(me, d.invited)) add(h("p", { class: "muted" }, "This deal is reserved for ", h("span", { class: "addr", text: d.invited }), "."));
+    else if (!me) connectHint();
+    else add(h("p", { class: "muted", text: `Accepting locks a ${genStr(bond, 2)} GEN bond. You get it back unless the post fails a required item.` }),
+      h("button", { class: "btn btn-primary block", type: "button", style: "margin-top:12px", text: `Accept with ${genStr(bond, 2)} GEN bond`, onclick: (ev) => runButton(ev.currentTarget, async () => {
+        if (!(await confirmAction({ title: "Accept this deal?", intro: "Your bond is locked until the deal settles.", rows: [["Bond", genStr(bond, 2) + " GEN"], ["Payment if all passes", genStr(d.payment, 2) + " GEN"], ["Post due", fmtEpoch(d.deadline_epoch)]], confirm: "Accept and lock bond" }))) return;
+        if (await write(tx, "the acceptance", "accept_deal", [d.id], bond)) { toast("Deal accepted. Now post and submit the link."); refresh(); }
+      }) }));
+  } else if (d.status === "ACCEPTED") {
+    if (now >= d.deadline_epoch) { add(h("p", { class: "muted", text: "The deadline passed without a post. Settling forfeits the creator bond to the brand." })); add(finalizeBtn("Settle: post missed", "No post was submitted in time.")); }
+    else if (isCreator) {
+      const url = h("input", { class: "input", id: "postUrl", type: "url", inputmode: "url", placeholder: "https://...", autocapitalize: "off", autocomplete: "off", spellcheck: "false" });
+      const e = h("p", { class: "err", role: "alert" });
+      add(h("p", { class: "muted", text: "Publish the post, then paste its public link. It must show the caption without a login." }),
+        h("div", { class: "field", style: "margin-top:12px" }, h("label", { for: "postUrl", text: "Public post link" }), url, e),
+        h("button", { class: "btn btn-primary block", type: "button", style: "margin-top:12px", text: "Submit post link", onclick: (ev) => runButton(ev.currentTarget, async () => {
+          const v = url.value.trim(); e.textContent = ""; url.removeAttribute("aria-invalid");
+          if (!/^https:\/\/[A-Za-z0-9.-]+\.[A-Za-z]{2,}(\/[^\s<>"']*)?$/.test(v) || v.length > cfg.max_url_length) { url.setAttribute("aria-invalid", "true"); e.textContent = `Use a public https:// link of at most ${cfg.max_url_length} characters.`; url.focus(); return; }
+          if (await write(tx, "the post link", "submit_post", [d.id, v])) { toast("Post submitted. Validators can check it after the minimum days."); refresh(); }
+        }) }));
+    } else add(h("p", { class: "muted" }, "Waiting for ", h("span", { class: "addr", text: short(d.creator) }), " to submit the post before ", fmtEpoch(d.deadline_epoch), "."), me ? null : h("button", { class: "btn btn-secondary block", type: "button", style: "margin-top:12px", text: "Connect wallet", onclick: openWallet }));
+  } else if (d.status === "SUBMITTED" || d.status === "INCONCLUSIVE") {
+    const retryAt = d.status === "INCONCLUSIVE" ? d.last_check_epoch + cfg.retry_seconds : 0;
+    const opens = Math.max(d.verify_opens_epoch, retryAt);
+    const left = cfg.max_verify_attempts - d.attempts;
+    const exhausted = d.status === "INCONCLUSIVE" && (left <= 0 || now >= d.last_check_epoch + cfg.inconclusive_timeout_seconds);
+    if (d.status === "INCONCLUSIVE") add(h("p", { class: "callout warn", text: `The last check could not confirm the post (${last?.page_state || "unknown"}). ${left > 0 ? `${left} attempt${left === 1 ? "" : "s"} left.` : "No attempts left."}` }));
+    if (exhausted) { add(h("p", { class: "muted", style: "margin-top:12px", text: "Verification is exhausted. Settling voids the deal and refunds both sides." })); add(finalizeBtn("Void and refund both sides", "The post could not be confirmed.")); }
+    else {
+      add(h("p", { class: "muted", style: d.status === "INCONCLUSIVE" ? "margin-top:12px" : null }, now >= opens ? "Anyone can run the check now. Validators fetch the public page and mark each brief item." : `Verification opens in ${dur(opens - now)} (${fmtEpoch(opens)}), after the post has stayed up ${d.brief.min_days} day${d.brief.min_days === 1 ? "" : "s"}.`));
+      add(verifyBtn(d.status === "INCONCLUSIVE" ? "Try the check again" : "Verify the post"));
+      if (now < opens) act.lastChild.disabled = true;
+    }
+    add(h("p", { class: "help", style: "margin-top:10px" }, "Post: ", h("a", { href: d.post_url, target: "_blank", rel: "noopener noreferrer", text: d.post_url })));
+  } else if (d.status === "CHECKED") {
+    const open = now < d.appeal_ends_epoch;
+    const side = isBrand ? "brand" : isCreator ? "creator" : "";
+    const used = side && d.appeals.some((a) => a.side === side);
+    const eligible = open && side && !used && !(side === "creator" && d.outcome === "PASSED") && !(side === "brand" && d.outcome === "FAILED");
+    const take = creatorTake(d);
+    add(h("p", { class: "muted", text: open ? `Appeal window closes in ${dur(d.appeal_ends_epoch - now)}.` : "The appeal window is closed. Anyone can settle now." }),
+      h("div", { class: "split" }, h("div", {}, h("b", { text: genStr(take, 2) }), h("span", { text: "to creator (GEN)" })), h("div", {}, h("b", { text: genStr(BigInt(d.payment) + BigInt(d.bond) - take, 2) }), h("span", { text: "to brand (GEN)" }))));
+    if (eligible) {
+      const reason = h("textarea", { class: "textarea", id: "apReason", maxlength: String(cfg.max_reason_length), placeholder: "Say what the validators should look at again." });
+      const e = h("p", { class: "err", role: "alert" });
+      const bond = BigInt(d.appeal_bond);
+      add(h("div", { class: "field", style: "margin-top:14px" }, h("label", { for: "apReason", text: `Appeal as ${side}` }), reason, h("p", { class: "help", text: `Costs a ${genStr(bond, 2)} GEN bond. You get it back only if the re-check moves the result your way. One appeal per side.` }), e),
+        h("button", { class: "btn btn-secondary block", type: "button", style: "margin-top:12px", text: `Appeal with ${genStr(bond, 2)} GEN bond`, onclick: (ev) => runButton(ev.currentTarget, async () => {
+          const r = reason.value.trim(); e.textContent = ""; reason.removeAttribute("aria-invalid");
+          if (r.length < 5 || r.length > cfg.max_reason_length) { reason.setAttribute("aria-invalid", "true"); e.textContent = `Write 5 to ${cfg.max_reason_length} characters.`; reason.focus(); return; }
+          if (!(await confirmAction({ title: "Appeal this result?", intro: "Validators will fetch the post again and re-run the checklist.", rows: [["Bond", genStr(bond, 2) + " GEN"], ["Current outcome", d.outcome]], note: "If the new result does not move in your favor, the bond goes to the other side.", confirm: "Appeal", danger: true }))) return;
+          const res = await write(tx, "the appeal", "appeal", [d.id, r], bond);
+          if (res) { toast(res.upheld ? "Appeal upheld. Your bond is back in your balance." : "Appeal not upheld."); refresh(); }
+        }) }));
+    } else if (side && used) add(h("p", { class: "help", style: "margin-top:12px", text: "You already used your appeal on this deal." }));
+    if (!open) add(finalizeBtn("Settle the deal", "The appeal window has closed."));
+    if (!me) connectHint();
+  } else {
+    const s = d.settlement;
+    add(h("p", { class: "muted", text: "This deal is settled. Each side withdraws from the Account page." }),
+      s ? h("div", { class: "split" }, h("div", {}, h("b", { text: genStr(s.creator_wei, 2) }), h("span", { text: "to creator (GEN)" })), h("div", {}, h("b", { text: genStr(s.brand_wei, 2) }), h("span", { text: "to brand (GEN)" }))) : null,
+      h("a", { class: "btn btn-secondary block", style: "margin-top:12px", href: "#/account", text: "Open Account" }));
+  }
+  const timeline = [
+    ["Deal opened", d.created_epoch, true], ["Accepted by creator", d.accepted_epoch, d.accepted_epoch > 0],
+    ["Post submitted", d.submitted_epoch, d.submitted_epoch > 0], ["Checked", last ? last.epoch : 0, !!last],
+    ["Settled", d.settled_epoch, d.settled_epoch > 0]];
+  const items = last ? last.items : briefItems(d.brief).map((x) => ({ ...x, result: "pending", note: "Not checked yet" }));
+  const prior = d.checks.slice(0, -1);
+  put(root,
+    h("a", { class: "crumb", href: "#/deals" }, icon("back", 16), "All deals"),
+    h("div", { class: "dhead" }, h("h1", { text: d.title }), h("div", { class: "row wrap" }, badge(d), h("span", { class: "tag", text: "Deal #" + d.id }), h("span", { class: "tag" }, "Brand ", short(d.brand)), d.creator ? h("span", { class: "tag" }, "Creator ", short(d.creator)) : null)),
+    h("div", { class: "dgrid" },
+      h("div", { class: "stack" },
+        h("section", { class: "panel" },
+          h("div", { class: "row between wrap" }, h("h2", { text: last ? `Checklist, round ${last.round}` : "The brief" }), last ? h("span", { class: "small muted", text: `${last.passed} of ${last.total} passed` }) : null),
+          h("div", { style: "margin-top:6px" }, last ? checklist(items) : h("ul", { class: "check" }, items.map((it) => h("li", {}, h("span", { class: "mk" }, icon("help")), h("span", { style: "min-width:0" }, h("span", { class: "what", text: it.text })), h("span", { style: "text-align:right" }, h("div", { class: "kind", text: KIND_LABEL[it.kind] })))))),
+          prior.length ? h("details", { class: "tune" }, h("summary", { text: `Earlier rounds (${prior.length})` }), h("div", { class: "tune-body stack" }, prior.map((c) => h("div", { class: "inset" }, h("div", { class: "row between wrap" }, h("b", { text: `Round ${c.round}: ${c.kind}` }), h("span", { class: "small muted", text: `${c.outcome} · ${fmtEpoch(c.epoch)}` })), checklist(c.items))))) : null),
+        d.appeals.length ? h("section", { class: "panel" }, h("h2", { text: "Appeals" }), h("div", { class: "stack" }, d.appeals.map((a) => h("div", { class: "inset" },
+          h("div", { class: "row between wrap" }, h("b", { text: `${a.side === "brand" ? "Brand" : "Creator"} appeal` }), h("span", { class: "status " + (a.upheld ? "t-ok" : "t-mute"), text: a.upheld ? "Upheld" : "Not upheld" })),
+          h("p", { class: "small", style: "margin-top:6px", text: a.reason }), h("p", { class: "tiny", style: "margin-top:4px", text: `${a.before} → ${a.after} · bond ${genStr(a.bond, 2)} GEN · ${fmtEpoch(a.epoch)}` }))))) : null,
+        h("section", { class: "panel" }, h("h2", { text: "Terms" }),
+          h("dl", { class: "dl", style: "margin-top:12px" },
+            h("dt", { text: "Payment" }), h("dd", { text: genStr(d.payment, 2) + " GEN" }), h("dt", { text: "Creator bond" }), h("dd", { text: genStr(d.bond, 2) + " GEN" }),
+            h("dt", { text: "Appeal bond" }), h("dd", { text: genStr(d.appeal_bond, 2) + " GEN" }), h("dt", { text: "Stays up" }), h("dd", { text: `${d.brief.min_days} days` }),
+            h("dt", { text: "Deadline" }), h("dd", { text: fmtEpoch(d.deadline_epoch) }), h("dt", { text: "Invited" }), h("dd", { text: d.invited ? short(d.invited) : "Anyone" }),
+            d.post_url ? [h("dt", { text: "Post" }), h("dd", {}, h("a", { href: d.post_url, target: "_blank", rel: "noopener noreferrer", text: "Open the post" }))] : null)),
+        h("section", { class: "panel" }, h("h2", { text: "Timeline" }),
+          h("ol", { class: "timeline", style: "margin-top:12px" }, timeline.map(([t, e, on]) => h("li", { class: on ? "on" : "" }, h("b", { text: t }), h("span", { text: on && e ? fmtEpoch(e) : "Not yet" })))))),
+      h("div", { class: "act" }, act, tx.el)));
+}
+
+/* =====================================================================
+   ACCOUNT
+   ===================================================================== */
+async function viewAccount(root) {
+  if (gate(root)) return;
+  if (!account) {
+    put(root, h("h1", { text: "Account" }), h("div", { class: "panel stack", style: "margin-top:16px" }, h("p", { class: "muted", text: "Connect a wallet to see your balance and your deals." }), h("button", { class: "btn btn-primary", type: "button", text: "Connect wallet", onclick: openWallet })));
+    return;
+  }
+  const [bal, mine] = await Promise.all([read("get_balance", [account]), readJson("get_party_deals", [account])]);
+  const owed = BigInt(String(bal));
+  const tx = takeTx("account") || txPanel();
+  const out = h("p", { class: "small", role: "status", "aria-live": "polite", style: "margin-top:8px" });
+  put(root, h("h1", { text: "Account" }), h("p", { class: "addr muted", style: "margin-top:6px", text: account }),
+    h("div", { class: "dgrid" },
+      h("div", { class: "stack" },
+        h("section", { class: "panel" }, h("h2", { text: "Your deals" }),
+          mine.items.length ? h("div", { style: "margin-top:12px" }, h("ul", { class: "rows" }, mine.items.map((d) => h("li", {}, h("a", { href: "#/deal/" + d.id },
+            h("span", { class: "t", text: d.title }), h("span", { class: "p", text: payText(d) + " GEN" }), h("span", { class: "s" }, badge(d)), h("span", { class: "s", style: "text-align:right", text: same(d.brand, account) ? "You are the brand" : "You are the creator" })))))) : h("div", { class: "empty", style: "margin-top:12px" }, h("b", { text: "Nothing yet" }), "Deals you create or accept appear here.")),
+        isSandbox() ? fundCard(out) : null),
+      h("div", { class: "act" },
+        h("section", { class: "panel" }, h("h2", { text: "Withdrawable balance" }),
+          h("p", { class: "big", style: "margin-top:10px", text: genStr(owed, 4) + " GEN" }),
+          h("p", { class: "small muted", text: "Payments, refunds, bonds and bounced payments are credited here first." }),
+          h("button", { class: "btn btn-primary block", type: "button", style: "margin-top:12px", text: "Withdraw", disabled: owed === 0n, onclick: (ev) => runButton(ev.currentTarget, async () => {
+            if (!(await confirmAction({ title: "Withdraw your balance?", rows: [["Amount", genStr(owed, 4) + " GEN"], ["To", short(account)]], confirm: "Withdraw" }))) return;
+            if (await write(tx, "the withdrawal", "withdraw", [])) { toast("Withdrawn to your wallet"); keepTx("account", tx); route(); }
+          }) }), tx.el))));
+}
+function fundCard(out) {
+  return h("section", { class: "panel" }, h("h2", { text: "Test GEN" }),
+    h("p", { class: "muted small", style: "margin-top:8px", text: "The Studio simulator can credit test GEN to your connected account. This only works on Studio." }),
+    h("button", { class: "btn btn-secondary block", type: "button", style: "margin-top:12px", text: "Request 100 test GEN", onclick: (ev) => runButton(ev.currentTarget, async () => {
+      if (!RPC_URL) { out.className = "err"; out.textContent = "No Studio RPC address is configured."; return; }
+      try {
+        out.className = "small muted"; out.textContent = "Requesting…";
+        const before = await balanceOf(account);
+        const res = await fetch(RPC_URL, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "sim_fundAccount", params: [account, Number(100n * WEI)] }) });
+        const body = await res.json();
+        if (body.error) { out.className = "err"; out.textContent = "Studio refused the request: " + (body.error.message || JSON.stringify(body.error)); return; }
+        for (let i = 0; i < 8; i++) {
+          await new Promise((r) => setTimeout(r, 1500));
+          const after = await balanceOf(account);
+          if (after !== null && before !== null && after > before) { out.className = "small"; out.textContent = `Balance is now ${genStr(after, 2)} GEN.`; return; }
+        }
+        out.textContent = "Requested. The balance has not updated yet; check again in a moment.";
+      } catch (e) { out.className = "err"; out.textContent = explain(e); }
+    }) }), out);
+}
+
+/* =====================================================================
+   LAB
+   ===================================================================== */
+const DEMO_BASE = "https://raw.githubusercontent.com/Mary1270/PostPact/main/demo/";
+const DEMOS = [
+  ["Full pass", "post-pass.md", "Every item passes. The creator is paid in full and the bond comes back."],
+  ["Partial", "post-partial.md", "One hashtag is missing. The payout is cut in proportion."],
+  ["Fail", "post-fail.md", "The disclosure is missing. Nothing is paid and the bond goes to the brand."],
+];
+async function viewLab(root) {
+  if (gate(root)) return;
+  put(root, h("h1", { text: "Test lab" }),
+    h("p", { class: "muted", style: "margin-top:6px", text: isSandbox() ? "The sandbox build shortens one \"day\" to a few minutes, so a whole deal fits in one sitting." : "This is a production build: days are real days, so a full run takes days." }),
+    h("section", { class: "panel", style: "margin-top:16px" }, h("h2", { text: "Brief to use" }),
+      h("dl", { class: "dl", style: "margin-top:12px" }, h("dt", { text: "Mentions" }), h("dd", { text: "@northbrew" }), h("dt", { text: "Hashtags" }), h("dd", { text: "#northbrew, #coffee" }), h("dt", { text: "Disclosure" }), h("dd", { text: "#ad" }), h("dt", { text: "Stays up" }), h("dd", { text: "1 day" })),
+      h("a", { class: "btn btn-primary", style: "margin-top:14px", href: "#/create?pay=5&hold=1&due=3", text: "Create the test deal" })),
+    h("section", { class: "section" }, h("div", { class: "section-head" }, h("div", {}, h("h2", { text: "Reference posts" }), h("p", { text: "Public pages in the project repository, one per outcome." }))),
+      h("div", { class: "cards" }, DEMOS.map(([name, file, what]) => h("div", { class: "card" }, h("div", { class: "top" }, h("h3", { text: name })), h("p", { class: "small muted", style: "margin-top:6px", text: what }),
+        h("p", { class: "addr", style: "margin-top:8px", text: DEMO_BASE + file }),
+        h("div", { class: "actions", style: "margin-top:10px" }, h("button", { class: "btn btn-secondary sm", type: "button", onclick: () => copyText(DEMO_BASE + file, "Link") }, icon("copy", 16), "Copy link"), h("a", { class: "btn btn-secondary sm", href: DEMO_BASE + file, target: "_blank", rel: "noopener noreferrer", text: "Open" })))))));
+}
+
+/* ---------- router ---------- */
+const TABS = [["", "home", "Home"], ["create", "plus", "Create"], ["deals", "list", "Deals"], ["lab", "flask", "Lab"], ["account", "user", "Account", true]];
+function drawTabs(active) {
+  put($("tabs"), TABS.map(([path, ic, text, sideOnly]) => h("li", { class: sideOnly ? "side-only" : null }, h("a", { href: "#/" + path, "aria-current": active === path ? "page" : null }, icon(ic), h("span", { text })))));
+}
+const TITLES = { "": "PostPact", create: "Create a deal", deals: "Deals", account: "Account", lab: "Test lab" };
+let routeSeq = 0, firstRoute = true;
+async function route() {
+  const seq = ++routeSeq;
+  if (dlg.open) closeDialog(false);
+  const hash = location.hash || "#/";
+  const [pathRaw, query = ""] = hash.slice(2).split("?");
+  const params = new URLSearchParams(query);
+  const m = pathRaw.match(/^deal\/(\d+)$/);
+  const name = m ? "deals" : pathRaw.split("/")[0];
+  drawTabs(TABS.some((t) => t[0] === name) ? name : "");
+  document.title = m ? `Deal #${m[1]} – PostPact` : name ? `${TITLES[name] || "PostPact"} – PostPact` : "PostPact";
+  const root = $("app");
+  if (hasContract && !state.cfg && !state.bootError) { put(root, skel(140), skel(220)); await boot(); }
+  if (seq !== routeSeq) return;
+  window.scrollTo(0, 0);
+  try {
+    if (m) await viewDeal(root, m[1]);
+    else if (name === "create") await viewCreate(root, params);
+    else if (name === "deals") await viewDeals(root, params);
+    else if (name === "account") await viewAccount(root);
+    else if (name === "lab") await viewLab(root);
+    else await viewHome(root);
+    if (!firstRoute) root.focus({ preventScroll: true });
+    firstRoute = false;
+  } catch (e) {
+    put(root, h("div", { class: "panel stack", role: "alert" }, h("h1", { text: "This page could not be shown" }), h("p", { class: "muted", text: explain(e) }),
+      h("button", { class: "btn btn-primary", type: "button", text: "Reload", onclick: () => route() })));
+  }
+}
+window.addEventListener("hashchange", route);
+if (readTestKey()) { try { startTestSession(true); } catch (e) { writeTestKey(""); } }
+drawWallet();
+route();
+</script>
+</body>
+</html>

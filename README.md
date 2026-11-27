@@ -45,6 +45,8 @@ A brand escrows GEN and writes a brief: required mentions, hashtags, disclosure 
 | Disclosure | Exact wording found by code, or the model confirms wording that clearly says the post is paid or an ad |
 | Stays public | Passes when the page shows the post at check time; fails if the page says it was deleted |
 
+Only the post's own caption or body is judged. Validators copy that text from the page; the contract accepts it only if it appears verbatim in the fetched page, and every exact-text check runs on it alone. Navigation, menus, comments, related posts and other page text can never pass an item or turn a page into a post. If no post text can be isolated, the page state is `other` and every item is `unverifiable`.
+
 Each item ends as `passed`, `failed` or `unverifiable`. The page text is treated as untrusted data in the prompt. Validators agree when the page state and every item result match; free-text notes are ignored for agreement.
 
 ## Payout rules
@@ -56,6 +58,7 @@ Each item ends as `passed`, `failed` or `unverifiable`. The page text is treated
 | Disclosure or stays-public failed | nothing | payment + bond |
 | Some unverifiable, none failed | retry (up to 3 attempts, then the deal is voided) | |
 | Voided | bond back | payment back |
+| Submitted but never verified within 7 days after verification opens | bond back (void) | payment back |
 | No post by the deadline | nothing | payment + bond |
 | Nobody accepted by the deadline | | payment back |
 

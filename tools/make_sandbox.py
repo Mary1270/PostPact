@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build contract_sandbox.py from contract.py.
 
-The sandbox build is the same contract with five time constants shortened so a
+The sandbox build is the same contract with six time constants shortened so a
 whole deal lifecycle fits into a short GenLayer Studio session:
 
   MODE                          "production" -> "sandbox"
@@ -9,6 +9,7 @@ whole deal lifecycle fits into a short GenLayer Studio session:
   APPEAL_WINDOW_SECONDS         172800       -> 180
   RETRY_SECONDS                 3600         -> 0
   INCONCLUSIVE_TIMEOUT_SECONDS  604800       -> 600
+  SUBMITTED_TIMEOUT_SECONDS     604800       -> 600
 
 Nothing else changes. --check exits 1 when the committed sandbox file is stale.
 """
@@ -25,6 +26,7 @@ CHANGES = (
     ("    APPEAL_WINDOW_SECONDS = 172800", "    APPEAL_WINDOW_SECONDS = 180"),
     ("    RETRY_SECONDS = 3600", "    RETRY_SECONDS = 0"),
     ("    INCONCLUSIVE_TIMEOUT_SECONDS = 604800", "    INCONCLUSIVE_TIMEOUT_SECONDS = 600"),
+    ("    SUBMITTED_TIMEOUT_SECONDS = 604800", "    SUBMITTED_TIMEOUT_SECONDS = 600"),
 )
 
 

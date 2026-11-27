@@ -38,7 +38,7 @@ class TestContractFormat(unittest.TestCase):
         diff = [(a.strip(), b.strip()) for a, b in zip(prod, sand) if a != b]
         names = sorted(a.split("=")[0].strip() for a, _ in diff)
         self.assertEqual(names, ["APPEAL_WINDOW_SECONDS", "DAY_SECONDS", "INCONCLUSIVE_TIMEOUT_SECONDS", "MODE",
-                                 "RETRY_SECONDS"])
+                                 "RETRY_SECONDS", "SUBMITTED_TIMEOUT_SECONDS"])
 
     def test_nondeterminism_only_inside_run_nondet(self):
         src = read("contract.py")

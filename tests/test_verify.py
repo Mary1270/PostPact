@@ -69,9 +69,43 @@ class TestChecklist(unittest.TestCase):
         self.assertEqual(self.results()["l1"], "failed")
         self.assertEqual(out["outcome"], "FAILED")
 
-    def test_code_hits_override_a_wrong_page_state(self):
+    def test_keywords_on_a_page_the_model_calls_missing_do_not_rescue_it(self):
         out = verify(self.c, self.id, Web(page(mentions=("@northbrew", "North Brew Coffee"))), Model(page_state="missing"))
+        self.assertEqual(out["page_state"], "missing")
+        self.assertEqual(out["outcome"], "FAILED")
+        self.assertEqual(self.results()["l1"], "failed")
+
+    def _noisy_page(self):
+        caption = "Morning ritual with my new favourite beans."
+        noise = " Menu Home Explore. Related: @northbrew #northbrew #coffee #ad. Comment by fan: love @northbrew #ad North Brew Coffee"
+        return caption, caption + noise
+
+    def test_keywords_outside_the_post_cannot_pass_items(self):
+        caption, full = self._noisy_page()
+        out = verify(self.c, self.id, Web(full), Model(post_text=caption, default="failed"))
         self.assertEqual(out["page_state"], "post")
+        self.assertEqual(set(self.results().values()) - {"passed"}, {"failed"})
+        self.assertEqual(self.results()["h1"], "failed")
+        self.assertEqual(self.results()["d1"], "failed")
+        self.assertEqual(out["outcome"], "FAILED")
+
+    def test_unrelated_keyword_matches_do_not_force_a_post_classification(self):
+        _, full = self._noisy_page()
+        out = verify(self.c, self.id, Web(full), Model(post_text="", default="passed"))
+        self.assertEqual(out["page_state"], "other")
+        self.assertEqual(out["outcome"], "INCONCLUSIVE")
+        self.assertEqual(set(self.results().values()), {"unverifiable"})
+
+    def test_post_text_not_found_on_the_page_is_ignored(self):
+        _, full = self._noisy_page()
+        out = verify(self.c, self.id, Web("Menu only page"), Model(post_text="@northbrew #northbrew #coffee #ad"))
+        self.assertEqual(out["page_state"], "other")
+        self.assertEqual(out["outcome"], "INCONCLUSIVE")
+
+    def test_keywords_inside_the_post_still_pass(self):
+        caption, full = self._noisy_page()
+        post = page(mentions=("@northbrew", "North Brew Coffee"))
+        out = verify(self.c, self.id, Web("Menu " + post + " Comments"), Model(post_text=post))
         self.assertEqual(out["outcome"], "PASSED")
 
     def test_garbage_model_output_is_normalized(self):
@@ -81,8 +115,9 @@ class TestChecklist(unittest.TestCase):
         self.assertEqual(out["outcome"], "INCONCLUSIVE")
 
     def test_model_answer_inside_text_is_parsed(self):
-        raw = 'Sure: {"page_state": "post", "items": {"m2": {"result": "FAIL", "note": "absent"}}}'
-        verify(self.c, self.id, Web(page(mentions=("@northbrew",))), Model(raw=raw))
+        text = page(mentions=("@northbrew",))
+        raw = 'Sure: {"page_state": "post", "post_text": "%s", "items": {"m2": {"result": "FAIL", "note": "absent"}}}' % text
+        verify(self.c, self.id, Web(text), Model(raw=raw))
         self.assertEqual(self.results()["m2"], "failed")
 
     def test_page_text_is_fenced_as_untrusted(self):
@@ -153,6 +188,20 @@ class TestEquivalence(unittest.TestCase):
         self.assertFalse(m._found("mention", "@north", hay))
         self.assertTrue(m._found("disclosure", "#AD", hay))
         self.assertFalse(m._found("hashtag", "#ad", m._norm("##adidas")))
+        self.assertFalse(m._found("disclosure", "ad", m._norm("ready to upload, a loading sale")))
+        self.assertTrue(m._found("disclosure", "ad", m._norm("this is an ad.")))
+        self.assertFalse(m._found("mention", "North Brew", m._norm("NorthBrewery news")))
+        self.assertTrue(m._found("mention", "North Brew", m._norm("thanks, north brew!")))
+        self.assertFalse(m._found("disclosure", "#ad", m._norm("#adventure")))
+
+    def test_short_disclosure_inside_other_words_does_not_pass(self):
+        c = make()
+        i = live_deal(c, gen=10, disclosure="ad")
+        text = "Ready to upload my loading routine @northbrew #northbrew #coffee"
+        out = verify(c, i, Web(text), Model(default="failed"))
+        d = deal(c, i)["checks"][-1]["items"]
+        self.assertEqual({it["id"]: it["result"] for it in d}["d1"], "failed")
+        self.assertEqual(out["outcome"], "FAILED")
 
 
 if __name__ == "__main__":

@@ -79,6 +79,27 @@ class TestFinalize(unittest.TestCase):
         CLOCK.advance(PostPact.INCONCLUSIVE_TIMEOUT_SECONDS)
         self.assertEqual(finalize(self.c, i)["outcome"], "VOID")
 
+    def test_submitted_deal_without_a_verification_times_out(self):
+        i = live_deal(self.c, gen=10)
+        d = deal(self.c, i)
+        self.assertEqual(d["status"], "SUBMITTED")
+        CLOCK.to(int(d["verify_opens_epoch"]) + PostPact.SUBMITTED_TIMEOUT_SECONDS - 1)
+        set_caller(KEEPER)
+        user_error(self, self.c.finalize, i)
+        CLOCK.advance(1)
+        out = finalize(self.c, i)
+        self.assertEqual(out["outcome"], "VOID")
+        self.assertEqual(deal(self.c, i)["status"], "SETTLED")
+        self.assertEqual(balance(self.c, BRAND), 10 * GEN)
+        self.assertEqual(balance(self.c, CREATOR), GEN)
+        invariants(self, self.c)
+
+    def test_verify_is_closed_after_the_submitted_timeout(self):
+        i = live_deal(self.c, gen=10)
+        CLOCK.to(int(deal(self.c, i)["verify_opens_epoch"]) + PostPact.SUBMITTED_TIMEOUT_SECONDS)
+        set_caller(KEEPER)
+        self.assertIn("timed out", user_error(self, self.c.verify, i))
+
     def test_settled_deal_cannot_be_finalized_twice(self):
         i = create(self.c)["deal_id"]
         CLOCK.advance(7 * PostPact.DAY_SECONDS)

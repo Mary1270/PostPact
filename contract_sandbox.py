@@ -52,6 +52,7 @@ MAX_MENTIONS = 5
 MAX_HASHTAGS = 5
 PROMPT_CHARS = 12000
 SCAN_CHARS = 200000
+POST_TEXT_CHARS = 2500
 
 ADDRESS_RE = re.compile(r"0x[0-9a-fA-F]{40}")
 HASHTAG_RE = re.compile(r"#?([^\W_]|_){1,40}")
@@ -132,7 +133,7 @@ def _found(kind: str, needle: str, haystack: str) -> bool:
         return re.search(r"(?<![\w#])" + re.escape(target) + r"(?!\w)", haystack) is not None
     if kind == K_MENTION and target.startswith("@"):
         return re.search(r"(?<![\w@.])" + re.escape(target) + r"(?![\w])", haystack) is not None
-    return target in haystack
+    return re.search(r"(?<!\w)" + re.escape(target) + r"(?!\w)", haystack) is not None
 
 
 def _map_result(raw) -> str:
@@ -184,13 +185,12 @@ def _fetch_page(url):
     return text if text.strip() else None
 
 
-def _check_prompt(ctx, page_text, hints):
+def _check_prompt(ctx, page_text):
     lines = []
     for item in ctx["items"]:
         if item["kind"] == K_LIVE:
             continue
-        hint = "exact text FOUND by code" if hints[item["id"]] else "exact text NOT found by code"
-        lines.append(f'- {item["id"]} ({item["kind"]}): "{item["text"]}" [{hint}]')
+        lines.append(f'- {item["id"]} ({item["kind"]}): "{item["text"]}"')
     appeal = ""
     if ctx.get("appeal_reason"):
         appeal = (
@@ -210,18 +210,31 @@ def _check_prompt(ctx, page_text, hints):
         '- "login_wall": the content is hidden behind a login, cookie wall or paywall\n'
         '- "missing": the page says the post was deleted, is unavailable or does not exist\n'
         '- "other": anything else (an unrelated page, a profile grid, a search page)\n\n'
-        "Step 2. For each brief item below give result:\n"
-        '- "passed": the item is clearly present in the post\'s own caption or body (a mention may be the @handle '
+        "Step 2. Copy post_text: the post's own caption or body, character for character as it appears on the page, "
+        "with no ellipsis and no changes. Leave out everything that is not the post itself: navigation, menus, "
+        "headers, footers, buttons, comments and replies by other people, related or suggested posts, and any "
+        'other page text. Use "" when no post text is visible.\n\n'
+        "Step 3. For each brief item below, judge post_text only and give result:\n"
+        '- "passed": the item is clearly present in post_text (a mention may be the @handle '
         "or the plain brand name; a disclosure may use different words only if it unmistakably says the post is "
         "paid, sponsored or an ad)\n"
-        '- "failed": the caption or body is visible and the item is absent, contradicted or appears only in '
-        "comments by other people\n"
+        '- "failed": post_text is visible and the item is absent or contradicted\n'
         '- "unverifiable": the relevant text is cut off, hidden or not visible\n'
         "Items:\n" + "\n".join(lines) + "\n\n"
         "PAGE START\n" + page_text[:PROMPT_CHARS] + "\nPAGE END\n\n"
-        'Reply with JSON only: {"page_state": "post|login_wall|missing|other", '
+        'Reply with JSON only: {"page_state": "post|login_wall|missing|other", "post_text": "...", '
         '"items": {"<id>": {"result": "passed|failed|unverifiable", "note": "at most 15 words"}}}'
     )
+
+
+def _post_text(answer, haystack) -> str:
+    raw = answer.get("post_text")
+    if not isinstance(raw, str):
+        return ""
+    text = _norm(raw)[:POST_TEXT_CHARS].strip()
+    if len(text) < 3 or text not in haystack:
+        return ""
+    return text
 
 
 def _check_compute(ctx):
@@ -232,15 +245,17 @@ def _check_compute(ctx):
                 "items": [{"id": it["id"], "result": R_UNVERIFIABLE, "note": "the page could not be fetched"}
                           for it in items]}
     haystack = _norm(page[:SCAN_CHARS])
-    hints = {it["id"]: (it["kind"] != K_LIVE and _found(it["kind"], it["text"], haystack)) for it in items}
     try:
-        raw = gl.nondet.exec_prompt(_check_prompt(ctx, page, hints), response_format="json")
+        raw = gl.nondet.exec_prompt(_check_prompt(ctx, page), response_format="json")
         answer = _safe_json_obj(raw)
     except Exception:
         answer = {}
     page_state = _map_page(answer.get("page_state"))
-    if any(hints.values()):
-        page_state = PAGE_POST
+    post = _post_text(answer, haystack)
+    if page_state == PAGE_POST and not post:
+        page_state = PAGE_OTHER
+    hints = {it["id"]: (it["kind"] != K_LIVE and page_state == PAGE_POST and _found(it["kind"], it["text"], post))
+             for it in items}
     judged = answer.get("items") if isinstance(answer.get("items"), dict) else {}
     out = []
     for it in items:
@@ -258,10 +273,10 @@ def _check_compute(ctx):
             note = note or "the post content was not visible to validators"
         elif it["kind"] == K_HASHTAG:
             result = R_PASSED if hints[it["id"]] else R_FAILED
-            note = "exact hashtag found" if hints[it["id"]] else "hashtag not present in the page text"
+            note = "exact hashtag found in the post" if hints[it["id"]] else "hashtag not present in the post text"
         elif hints[it["id"]]:
             result = R_PASSED
-            note = "exact text found"
+            note = "exact text found in the post"
         else:
             result = _map_result(entry.get("result"))
         out.append({"id": it["id"], "result": result, "note": note})
@@ -326,6 +341,7 @@ class PostPact(gl.Contract):
     APPEAL_WINDOW_SECONDS = 180
     RETRY_SECONDS = 0
     INCONCLUSIVE_TIMEOUT_SECONDS = 600
+    SUBMITTED_TIMEOUT_SECONDS = 600
 
     MAX_VERIFY_ATTEMPTS = 3
     BOND_BPS = 1000
@@ -677,6 +693,8 @@ class PostPact(gl.Contract):
                 raise gl.vm.UserError(f"The next attempt opens at epoch {int(deal['last_check_epoch']) + self.RETRY_SECONDS}")
         elif deal["status"] != ST_SUBMITTED:
             raise gl.vm.UserError(f"This deal cannot be verified in status {deal['status']}")
+        elif now >= int(deal["verify_opens_epoch"]) + self.SUBMITTED_TIMEOUT_SECONDS:
+            raise gl.vm.UserError("The verification window has timed out; call finalize")
         if now < int(deal["verify_opens_epoch"]):
             raise gl.vm.UserError(f"The post must stay up first; verification opens at epoch {deal['verify_opens_epoch']}")
         check = self._run_check(deal, "verify")
@@ -797,6 +815,11 @@ class PostPact(gl.Contract):
                 raise gl.vm.UserError(f"The appeal window is open until epoch {deal['appeal_ends_epoch']}")
             self._settle(deal, deal["outcome"], int(deal.get("payout_bps", 0)))
             kind = "settled"
+        elif status == ST_SUBMITTED:
+            if now < int(deal["verify_opens_epoch"]) + self.SUBMITTED_TIMEOUT_SECONDS:
+                raise gl.vm.UserError(f"Verification can still run until epoch {int(deal['verify_opens_epoch']) + self.SUBMITTED_TIMEOUT_SECONDS}")
+            self._settle(deal, OC_VOID, 0)
+            kind = "settled"
         elif status == ST_INCONCLUSIVE:
             exhausted = int(deal["attempts"]) >= self.MAX_VERIFY_ATTEMPTS
             timed_out = now >= int(deal["last_check_epoch"]) + self.INCONCLUSIVE_TIMEOUT_SECONDS
@@ -852,6 +875,7 @@ class PostPact(gl.Contract):
         return json.dumps({
             "mode": self.MODE, "day_seconds": self.DAY_SECONDS, "appeal_window_seconds": self.APPEAL_WINDOW_SECONDS,
             "retry_seconds": self.RETRY_SECONDS, "inconclusive_timeout_seconds": self.INCONCLUSIVE_TIMEOUT_SECONDS,
+            "submitted_timeout_seconds": self.SUBMITTED_TIMEOUT_SECONDS,
             "max_verify_attempts": self.MAX_VERIFY_ATTEMPTS, "bond_bps": self.BOND_BPS,
             "appeal_bond_bps": self.APPEAL_BOND_BPS, "min_payment_gen": self.MIN_PAYMENT_GEN,
             "max_payment_gen": self.MAX_PAYMENT_GEN, "min_hold_days": self.MIN_HOLD_DAYS,

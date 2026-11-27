@@ -141,8 +141,9 @@ class Model:
     """Answers the checklist prompt. `results` maps item ids to a result;
     unlisted ids answer `default`."""
 
-    def __init__(self, page_state="post", results=None, default="passed", raw=None, error=None):
+    def __init__(self, page_state="post", results=None, default="passed", raw=None, error=None, post_text=None):
         self.page_state = page_state
+        self.post_text = post_text
         self.results = results or {}
         self.default = default
         self.raw = raw
@@ -156,7 +157,13 @@ class Model:
         if self.raw is not None:
             return self.raw
         ids = re.findall(r"^- ([a-z][0-9]) \(", prompt, re.M)
-        return {"page_state": self.page_state,
+        if self.post_text is not None:
+            body = self.post_text
+        elif self.page_state == "post" and "PAGE START\n" in prompt:
+            body = prompt.split("PAGE START\n", 1)[1].rsplit("\nPAGE END", 1)[0]
+        else:
+            body = ""
+        return {"page_state": self.page_state, "post_text": body,
                 "items": {i: {"result": self.results.get(i, self.default), "note": "checked"} for i in ids}}
 
 

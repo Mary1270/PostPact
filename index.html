@@ -1270,9 +1270,9 @@ async function viewDeal(root, id) {
     const retryAt = d.status === "INCONCLUSIVE" ? d.last_check_epoch + cfg.retry_seconds : 0;
     const opens = Math.max(d.verify_opens_epoch, retryAt);
     const left = cfg.max_verify_attempts - d.attempts;
-    const exhausted = d.status === "INCONCLUSIVE" && (left <= 0 || now >= d.last_check_epoch + cfg.inconclusive_timeout_seconds);
+    const exhausted = d.status === "INCONCLUSIVE" ? (left <= 0 || now >= d.last_check_epoch + cfg.inconclusive_timeout_seconds) : now >= d.verify_opens_epoch + (cfg.submitted_timeout_seconds || Infinity);
     if (d.status === "INCONCLUSIVE") add(h("p", { class: "callout warn", text: `The last check could not confirm the post (${last?.page_state || "unknown"}). ${left > 0 ? `${left} attempt${left === 1 ? "" : "s"} left.` : "No attempts left."}` }));
-    if (exhausted) { add(h("p", { class: "muted", style: "margin-top:12px", text: "Verification is exhausted. Settling voids the deal and refunds both sides." })); add(finalizeBtn("Void and refund both sides", "The post could not be confirmed.")); }
+    if (exhausted) { add(h("p", { class: "muted", style: "margin-top:12px", text: (d.status === "SUBMITTED" ? "No verification was completed in time. Settling voids the deal and refunds both sides." : "Verification is exhausted. Settling voids the deal and refunds both sides.") })); add(finalizeBtn("Void and refund both sides", "The post could not be confirmed.")); }
     else {
       add(h("p", { class: "muted", style: d.status === "INCONCLUSIVE" ? "margin-top:12px" : null }, now >= opens ? "Anyone can run the check now. Validators fetch the public page and mark each brief item." : `Verification opens in ${dur(opens - now)} (${fmtEpoch(opens)}), after the post has stayed up ${d.brief.min_days} day${d.brief.min_days === 1 ? "" : "s"}.`));
       add(verifyBtn(d.status === "INCONCLUSIVE" ? "Try the check again" : "Verify the post"));

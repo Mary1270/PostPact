@@ -1,4 +1,5 @@
 import json
+import os
 import unittest
 
 from tests._bootstrap import *
@@ -101,6 +102,32 @@ class TestChecklist(unittest.TestCase):
         out = verify(self.c, self.id, Web("Menu only page"), Model(post_text="@northbrew #northbrew #coffee #ad"))
         self.assertEqual(out["page_state"], "other")
         self.assertEqual(out["outcome"], "INCONCLUSIVE")
+
+    def test_demo_noise_page_fails_even_if_the_model_copies_the_whole_page(self):
+        path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "demo", "post-noise.md")
+        with open(path, encoding="utf-8") as handle:
+            full = handle.read()
+        model = Model(default="failed")
+        out = verify(self.c, self.id, Web(full), model)
+        self.assertNotIn("fan_account_1", model.prompts[0])
+        self.assertNotIn("Related posts", model.prompts[0])
+        self.assertEqual(self.results()["d1"], "failed")
+        self.assertEqual(out["outcome"], "FAILED")
+
+    def test_post_text_copied_from_the_removed_sections_is_rejected(self):
+        path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "demo", "post-noise.md")
+        with open(path, encoding="utf-8") as handle:
+            full = handle.read()
+        out = verify(self.c, self.id, Web(full), Model(post_text="fan_account_1: love this, so clearly an #ad"))
+        self.assertEqual(out["page_state"], "other")
+        self.assertEqual(out["outcome"], "INCONCLUSIVE")
+
+    def test_trim_page_cuts_comment_and_related_sections_and_navigation(self):
+        text = "Home | Explore\nMy caption @northbrew #ad\n\nComments (3)\nfan: #coffee\nRelated posts\nmore"
+        self.assertEqual(m._trim_page(text).strip(), "My caption @northbrew #ad")
+        self.assertEqual(m._trim_page("Related to my coffee habit: #ad").strip(), "Related to my coffee habit: #ad")
+        self.assertEqual(m._trim_page("Comments\nfirst line is a heading").strip(), "Comments\nfirst line is a heading")
+        self.assertEqual(m._trim_page("Log in to continue").strip(), "Log in to continue")
 
     def test_keywords_inside_the_post_still_pass(self):
         caption, full = self._noisy_page()

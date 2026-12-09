@@ -53,6 +53,11 @@ MAX_HASHTAGS = 5
 PROMPT_CHARS = 12000
 SCAN_CHARS = 200000
 POST_TEXT_CHARS = 2500
+SECTION_MARKERS = ("comments", "comment", "replies", "reply", "related posts", "related", "more posts",
+                   "suggested posts", "suggested for you", "recommended", "you may also like", "more from")
+NAV_WORDS = frozenset(("home", "explore", "notifications", "messages", "menu", "search", "profile", "settings",
+                       "login", "log", "in", "sign", "up", "help", "about", "terms", "privacy", "cookies", "follow",
+                       "share", "like", "reply", "back", "top", "skip", "to", "content", "navigation"))
 
 ADDRESS_RE = re.compile(r"0x[0-9a-fA-F]{40}")
 HASHTAG_RE = re.compile(r"#?([^\W_]|_){1,40}")
@@ -176,12 +181,25 @@ def _safe_json_obj(raw) -> dict:
     return {}
 
 
+def _trim_page(text: str) -> str:
+    kept = []
+    for line in str(text).splitlines():
+        words = re.findall(r"[^\W\d_]+", line.casefold())
+        label = " ".join(words)
+        if words and all(w in NAV_WORDS for w in words):
+            continue
+        if kept and (label in SECTION_MARKERS or (len(words) <= 4 and re.match(r"\s*(" + "|".join(SECTION_MARKERS) + r")\b\s*[:(\d]", line.casefold()))):
+            break
+        kept.append(line)
+    return "\n".join(kept)
+
+
 def _fetch_page(url):
     try:
         text = gl.nondet.web.render(url, mode="text")
     except Exception:
         return None
-    text = str(text or "")
+    text = _trim_page(str(text or ""))
     return text if text.strip() else None
 
 

@@ -11,7 +11,7 @@ A brand escrows GEN and writes a brief: required mentions, hashtags, disclosure 
 | `contract.py` | The main contract (`PostPact`) |
 | `contract_sandbox.py` | Same contract with the time constants shortened for Studio (generated, never edited by hand) |
 | `index.html` | Single-file frontend: create deals, deal pages with checklists, account, test lab |
-| `demo/` | Three public reference posts used to test each outcome |
+| `demo/` | Four public reference posts used to test each outcome |
 | `tests/` | Offline test suite with a GenLayer SDK stub |
 | `tools/make_sandbox.py` | Builds and checks `contract_sandbox.py` |
 | `ci/` | `unzip-and-test.yml` workflow file |
@@ -45,7 +45,7 @@ A brand escrows GEN and writes a brief: required mentions, hashtags, disclosure 
 | Disclosure | Exact wording found by code, or the model confirms wording that clearly says the post is paid or an ad |
 | Stays public | Passes when the page shows the post at check time; fails if the page says it was deleted |
 
-Only the post's own caption or body is judged. Validators copy that text from the page; the contract accepts it only if it appears verbatim in the fetched page, and every exact-text check runs on it alone. Navigation, menus, comments, related posts and other page text can never pass an item or turn a page into a post. If no post text can be isolated, the page state is `other` and every item is `unverifiable`.
+Only the post's own caption or body is judged. Before anything is read, the page text is trimmed in code: navigation-only lines are dropped and everything after a comments, replies or related-posts heading is cut, so those sections never reach the model or the exact-text checks. Validators copy that text from the page; the contract accepts it only if it appears verbatim in the fetched page, and every exact-text check runs on it alone. Navigation, menus, comments, related posts and other page text can never pass an item or turn a page into a post. If no post text can be isolated, the page state is `other` and every item is `unverifiable`.
 
 Each item ends as `passed`, `failed` or `unverifiable`. The page text is treated as untrusted data in the prompt. Validators agree when the page state and every item result match; free-text notes are ignored for agreement.
 

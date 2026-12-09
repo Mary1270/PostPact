@@ -20,8 +20,8 @@ A brand escrows GEN and writes a brief: required mentions, hashtags, disclosure 
 
 | | |
 | --- | --- |
-| Contract | `0x8Efdf19eC329d434e20db42C5f79a9716634D3DB` |
-| Explorer | https://explorer-studio.genlayer.com/address/0x8Efdf19eC329d434e20db42C5f79a9716634D3DB |
+| Contract | `0x66Fa402798b842E0091f0FDf8122352423AcCdee` |
+| Explorer | https://explorer-studio.genlayer.com/address/0x66Fa402798b842E0091f0FDf8122352423AcCdee |
 | Network | GenLayer Studio |
 | Deployed build | `contract_sandbox.py` |
 
